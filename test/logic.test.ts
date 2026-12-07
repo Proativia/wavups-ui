@@ -5,6 +5,7 @@ import { DEFAULT_PREFS, parsePrefs, shouldCelebrate, showsWave } from '../src/li
 import { formatWait, hourBars, rulerModel, seaState, waitLevel } from '../src/lib/sea';
 import { contourPaths, wavePath } from '../src/lib/shapes';
 import { initials, matches, norm, typeahead } from '../src/lib/text';
+import { NOTIFICATION_SOUND, SOUND_IDS, SOUND_LENGTH, SOUND_TRIM, SOUNDS, playSound, soundForNotification, startRingtone } from '../src/lib/sounds';
 
 describe('estado do mar', () => {
   it('zero é mar calmo, até 8 é marola, acima é agitado', () => {
@@ -136,5 +137,34 @@ describe('marca', () => {
     expect(initials('  ')).toBe('?');
     expect(contourPaths(0, 0, 3)).toHaveLength(3);
     expect(wavePath(10, 4, 50, 100, 40)).toBe('M0 10 q12.5 -4 25 0 t25 0 q12.5 -4 25 0 t25 0 V40 H0Z');
+  });
+});
+
+describe('sons do mar', () => {
+  // enum NotificationType do CRM (prisma8/contract.prisma) em 2026-12-07
+  const CRM_TYPES = [
+    'NEW_SCHEDULING', 'SCHEDULING_REMINDER', 'TASK_REMINDER', 'DEAL_REMINDER', 'CUSTOM_REMINDER', 'NEW_MESSAGE',
+    'NEW_CUSTOMER_SERVED', 'NEW_LEAD', 'AUTOMATION', 'INTERNAL_CHAT_MESSAGE', 'INTERNAL_CHAT_MENTION', 'LEAD_ASSIGNED',
+    'DEAL_ASSIGNED', 'TASK_ASSIGNED', 'INVOICE_PAID', 'INVOICE_OVERDUE', 'TASK_COMMENT', 'INVOICE_CREATED',
+  ];
+  it('todo tipo de notificação do CRM tem um som', () => {
+    for (const t of CRM_TYPES) expect(NOTIFICATION_SOUND[t], t).toBeDefined();
+    expect(soundForNotification('NEW_LEAD')).toBe('lead');
+    expect(soundForNotification('INVOICE_PAID')).toBe('win');
+    expect(soundForNotification('TIPO_NOVO')).toBe('info');
+  });
+  it('os 13 sons aprovados têm nome, ganho e duração', () => {
+    expect(SOUND_IDS).toHaveLength(13);
+    for (const id of SOUND_IDS) {
+      expect(SOUNDS[id].name.length).toBeGreaterThan(0);
+      expect(SOUND_TRIM[id]).toBeGreaterThan(0.4);
+      expect(SOUND_TRIM[id]).toBeLessThan(1.5);
+      expect(SOUND_LENGTH[id]).toBeGreaterThan(0.5);
+    }
+  });
+  it('no servidor não toca e não quebra', () => {
+    expect(() => playSound('message')).not.toThrow();
+    const stop = startRingtone();
+    expect(() => stop()).not.toThrow();
   });
 });

@@ -10,6 +10,8 @@ export { norm, matches, initials } from './lib/text';
 export { DEFAULT_PREFS, PREFS_STORAGE_KEY, parsePrefs, shouldCelebrate } from './lib/prefs';
 export type { ExperiencePrefs, CelebrationLevel, CelebrationSize } from './lib/prefs';
 export { contourPaths, wavePath } from './lib/shapes';
+export { SOUNDS, SOUND_IDS, NOTIFICATION_SOUND, SOUND_TRIM, SOUND_LENGTH, soundForNotification, playSound, startRingtone, renderSound } from './lib/sounds';
+export type { SoundId, SoundInfo, PlayOptions } from './lib/sounds';
 
 export { ProductMark, Lockup, VisuallyHidden, cx } from './components/brand';
 export type { ProductMarkProps, LockupProps, MarkVariant } from './components/brand';
@@ -33,7 +35,7 @@ export { AppSidebar } from './components/sidebar';
 export type { AppSidebarProps, NavGroup, NavItem, LinkComponent, LinkProps } from './components/sidebar';
 export { EmptyState, ErrorState, WaveLoader, Skeleton, BayArt } from './components/states';
 export type { EmptyStateProps, ErrorStateProps, WaveLoaderProps } from './components/states';
-export { ExperienceProvider, ExperiencePreferences, WaveToaster, useExperience, useCelebrate } from './components/experience';
+export { ExperienceProvider, ExperiencePreferences, WaveToaster, useExperience, useCelebrate, useSound } from './components/experience';
 export type { ExperienceProviderProps, CelebrateInput } from './components/experience';
 export { Select, OptionDot } from './components/select';
 export type { SelectProps, SelectOption } from './components/select';

@@ -38,10 +38,11 @@ A prévia aprovada está no artifact da análise de experiência (`analises/esti
 | `Select`, `OptionDot` | Select com lista própria: grupos, descrição, bolinha/avatar, busca sem acento, teclado completo |
 | `EmptyState`, `ErrorState`, `WaveLoader`, `Skeleton` | A baía calma nas telas vazias, erro honesto, carregando com ondas |
 | `ExperienceProvider`, `useCelebrate`, `ExperiencePreferences` | Comemorações na cor do produto, com "Desativar comemorações" em todo aviso e o painel de Configurações > Experiência (todas, só as grandes, nenhuma, sons, Mar calmo) |
+| `useSound`, `playSound`, `startRingtone`, `soundForNotification` | Os 13 sons do mar aprovados pelo PO (golfinho, bolhas, gaivota, sino do navio, brisa, farol, maré cheia, buzina, sonar...), sintetizados na hora, sem arquivo. Nunca notas musicais por cima |
 | `WaveToaster` | O `<Toaster />` do sonner com a cara da Carta náutica: todos os `toast()` que já existem mudam sozinhos |
 | `ProductMark`, `Lockup` | Os símbolos reais da marca |
 
-Funções puras exportadas (com testes): `seaState`, `waitLevel`, `formatWait`, `rulerModel`, `hourBars`, `norm`, `matches`, `initials`, `parsePrefs`, `shouldCelebrate`.
+Funções puras exportadas (com testes): `seaState`, `waitLevel`, `formatWait`, `rulerModel`, `hourBars`, `norm`, `matches`, `initials`, `parsePrefs`, `shouldCelebrate`, `soundForNotification`.
 
 ## Comandos
 
@@ -60,7 +61,7 @@ grava um "Seu dia" completo montado com os componentes.
 ## Instalar num produto
 
 ```json
-"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.0.0/wavups-ui-1.0.0.tgz"
+"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.1.0/wavups-ui-1.1.0.tgz"
 ```
 
 As versões estão nas [releases](https://github.com/Proativia/wavups-ui/releases). Este repositório público é um

@@ -14,6 +14,7 @@ import {
   type ExperiencePrefs,
 } from '../lib/prefs';
 import { contourPaths, wavePath } from '../lib/shapes';
+import { playSound as playRaw, type PlayOptions, type SoundId } from '../lib/sounds';
 
 /* ── Avisos: o sonner com a cara da Carta náutica (os toast() que já existem mudam sozinhos) ─────────────── */
 
@@ -64,6 +65,8 @@ interface ExperienceContextValue {
   /** Movimento liberado (sem Mar calmo e sem prefers-reduced-motion). */
   motion: boolean;
   celebrate: (input: CelebrateInput) => void;
+  /** Toca um som do mar se a pessoa deixou "Sons" ligado. */
+  playSound: (id: SoundId, options?: PlayOptions) => void;
 }
 
 const ExperienceContext = createContext<ExperienceContextValue | null>(null);
@@ -88,32 +91,6 @@ function usePrefersReducedMotion(): boolean {
     return () => mq.removeEventListener('change', on);
   }, []);
   return reduced;
-}
-
-/** Som curto: duas notas nas pequenas, um arpejo nas grandes. Só com "Sons" ligado. */
-function chime(big: boolean) {
-  try {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    const a = new Ctx();
-    const notes = big ? [523, 659, 784, 1047] : [587, 880];
-    notes.forEach((f, i) => {
-      const o = a.createOscillator();
-      const g = a.createGain();
-      const t = a.currentTime + i * 0.09;
-      o.type = 'sine';
-      o.frequency.value = f;
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.12, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
-      o.connect(g).connect(a.destination);
-      o.start(t);
-      o.stop(t + 0.65);
-    });
-    window.setTimeout(() => void a.close(), 1200);
-  } catch {
-    /* sem áudio: segue sem som */
-  }
 }
 
 /**
@@ -170,7 +147,7 @@ export function ExperienceProvider({ children, onAdjust, initialPrefs, onPrefsCh
     ({ title, description, size = 'small' }: CelebrateInput) => {
       const p = prefsRef.current;
       if (!shouldCelebrate(p, size)) return;
-      if (p.sounds) chime(size === 'big');
+      if (p.sounds) playRaw(size === 'big' ? 'goal' : 'win');
       const notice = () =>
         toast.success(`${title}!`, {
           ...(description ? { description } : {}),
@@ -194,7 +171,11 @@ export function ExperienceProvider({ children, onAdjust, initialPrefs, onPrefsCh
     [onAdjust, setPrefs],
   );
 
-  const value = useMemo(() => ({ prefs, setPrefs, motion, celebrate }), [prefs, setPrefs, motion, celebrate]);
+  const playSound = useCallback((id: SoundId, options?: PlayOptions) => {
+    if (prefsRef.current.sounds) playRaw(id, options);
+  }, []);
+
+  const value = useMemo(() => ({ prefs, setPrefs, motion, celebrate, playSound }), [prefs, setPrefs, motion, celebrate, playSound]);
 
   return (
     <ExperienceContext.Provider value={value}>
@@ -213,6 +194,11 @@ export function useExperience(): ExperienceContextValue {
 /** Atalho: const celebrate = useCelebrate(); celebrate({ title: 'Negócio ganho', description: '...' }). */
 export function useCelebrate(): (input: CelebrateInput) => void {
   return useExperience().celebrate;
+}
+
+/** Atalho: const play = useSound(); play('message'). Respeita a preferência "Sons". */
+export function useSound(): (id: SoundId, options?: PlayOptions) => void {
+  return useExperience().playSound;
 }
 
 /** A onda que atravessa a tela na cor do produto, com o título no meio. */
@@ -266,9 +252,17 @@ export function ExperiencePreferences({ title = 'Comemorações' }: { title?: st
       <label className="wv-switch">
         <span>
           <span className="wv-switch__label">Sons</span>
-          <span className="wv-switch__hint">Um som curto nas comemorações.</span>
+          <span className="wv-switch__hint">Sons do mar nos avisos e nas comemorações: golfinho, gaivota, onda, sino do navio.</span>
         </span>
-        <input type="checkbox" role="switch" checked={prefs.sounds} onChange={(e) => setPrefs({ sounds: e.target.checked })} />
+        <input
+          type="checkbox"
+          role="switch"
+          checked={prefs.sounds}
+          onChange={(e) => {
+            setPrefs({ sounds: e.target.checked });
+            if (e.target.checked) playRaw('message');
+          }}
+        />
         <span className="wv-switch__track" aria-hidden="true" />
       </label>
       <label className="wv-switch">

@@ -83,6 +83,12 @@ Componentes com API própria entram direto nas telas, com tarefa e revisão do P
   Dentro de um diálogo que prende o foco, passe `portalContainer` com o elemento do diálogo.
 - **Comemorações**: `const celebrate = useCelebrate()` nos momentos certos (negócio ganho, fatura paga, fila zerada,
   meta batida com `size: 'big'`). Em Configurações, uma página Experiência com `<ExperiencePreferences />`.
+- **Sons**: troque os sons atuais pelos do mar com `const play = useSound()`, que respeita a preferência "Sons".
+  No CRM: a notificação em tempo real toca `play(soundForNotification(n.type))` no lugar do bipe e do
+  `happy-bells-notification.wav`; mensagem chegando na conversa aberta é `play('message', { volume: 0.6 })`; enviar é
+  `play('sent')`; o assistente usa `aiAsk` e `aiReply`; a ligação usa `startRingtone()` e chama o retorno para parar.
+  Fila zerada toca `calm`. Comemorações já tocam sozinhas (`win` nas pequenas, `goal` nas grandes).
+  Regra do PO: cada som é só a coisa em si (água, bicho, sino, vento, buzina); nunca notas musicais por cima.
 - **Telas vazias e erro**: `EmptyState` e `ErrorState` no lugar dos vazios atuais. Nunca "Nenhum dado".
 
 ## 4. Substituir a Kumo (dentro do design system)
@@ -107,7 +113,7 @@ A fonte fica aqui, em `packages/ui` (repositório privado). Cada versão é publ
 `.tgz`. O produto instala pelo link da release, com versão fixa:
 
 ```json
-"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.0.0/wavups-ui-1.0.0.tgz"
+"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.1.0/wavups-ui-1.1.0.tgz"
 ```
 
 Sem token, sem git na imagem do build e sem conta no npm: o `npm ci` do Cloud Build baixa o arquivo direto, e o

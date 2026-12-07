@@ -1,10 +1,10 @@
-/** Preferências de experiência da pessoa (decisão do PO em 2026-12-07). Guardadas no navegador. */
+/** Preferências de experiência da pessoa (decisão do PO em 2026-12-07). Ficam no WavUps ID; o navegador guarda uma cópia. */
 export type CelebrationLevel = 'all' | 'big' | 'none';
 
 export interface ExperiencePrefs {
   /** Todas as comemorações, só as grandes (meta batida, marco) ou nenhuma. */
   celebrations: CelebrationLevel;
-  /** Som curto nas comemorações e ao receber mensagem. */
+  /** Sons do mar nos avisos e nas comemorações (lib/sounds). Ligados por padrão. */
   sounds: boolean;
   /** Mar calmo: desliga todo movimento (o mesmo efeito de prefers-reduced-motion). */
   calmSea: boolean;
