@@ -1,0 +1,49 @@
+{
+  "name": "@wavups/ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Design system das plataformas WavUps no estilo Carta náutica: tokens, ponte para a Kumo e componentes de experiência (maré, régua de sondagem, linha do dia, comemorações).",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./kumo": "./src/kumo/index.ts",
+    "./css/*": "./css/*"
+  },
+  "files": [
+    "src",
+    "css",
+    "scripts",
+    "README.md",
+    "MIGRATION.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "migrate-imports": "node scripts/migrate-imports.mjs"
+  },
+  "peerDependencies": {
+    "@cloudflare/kumo": "^2.3.0",
+    "@phosphor-icons/react": "^2.1.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "sonner": "^2.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/kumo": "2.3.0",
+    "@phosphor-icons/react": "^2.1.10",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "sonner": "^2.0.7",
+    "typescript": "^7",
+    "vitest": "^4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Proativia/wavups-ui.git"
+  }
+}

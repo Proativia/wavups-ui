@@ -1,0 +1,12 @@
+/* WavUps CRM: a corrente do produto. Gerado por scripts/build-ui.mjs a partir de tokens/brand.json. Não edite à mão. */
+:root,
+[data-wv-product='crm'] {
+  --wv-product: crm;
+  --wv-c: #8B5CF6;
+  --wv-ci: #6D28D9;
+  --wv-ch: #5B21B6;
+  --wv-cl: #C4B5FD;
+  --wv-c-paper: #F7F4FF;
+  --wv-c-mist: #EEE8FE;
+  --wv-c-strong: #EDE9FE;
+}

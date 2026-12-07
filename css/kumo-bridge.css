@@ -1,0 +1,161 @@
+/* @wavups/ui: ponte Kumo → Carta náutica.
+   Veste todos os componentes do Kumo (@cloudflare/kumo 2.3) com o estilo das plataformas WavUps sem mudar
+   nenhuma tela: só tokens e o botão líquido. Importe DEPOIS de "@cloudflare/kumo/styles" e de um tema de produto:
+
+     @import "@cloudflare/kumo/styles";
+     @import "@wavups/ui/css/index.css";          (tokens + componentes WavUps + esta ponte)
+     @import "@wavups/ui/css/products/crm.css";   (a corrente do produto)
+
+   Fica fora de @layer de propósito: vence o @layer base do Kumo e os utilitários do Tailwind. */
+
+:root,
+[data-mode='dark'] {
+  /* Marca: só no primário, links, foco e estados ativos */
+  --color-kumo-brand: var(--wv-ci);
+  --color-kumo-brand-hover: var(--wv-ch);
+  --text-color-kumo-brand: var(--wv-ci);
+  --text-color-kumo-link: var(--wv-ci);
+  --color-kumo-focus: var(--wv-ci);
+}
+
+:root {
+  /* Superfícies: o papel da carta no fundo, branco nos cartões, menus e campos */
+  --color-kumo-canvas: var(--wv-paper);
+  --color-kumo-base: var(--wv-surface);
+  --color-kumo-elevated: var(--wv-surface);
+  --color-kumo-control: var(--wv-surface);
+  --color-kumo-recessed: var(--wv-recessed);
+  --color-kumo-fill: var(--wv-recessed);
+  --color-kumo-fill-hover: #e1e9f2;
+  --color-kumo-tint: color-mix(in srgb, var(--wv-c) 7%, var(--wv-surface));
+  --color-kumo-interact: color-mix(in srgb, var(--wv-c) 9%, var(--wv-surface));
+  --color-kumo-overlay: rgba(11, 31, 58, 0.4);
+  --color-kumo-contrast: var(--wv-ink);
+
+  /* Traço da carta: contornos mais firmes que o Kumo padrão */
+  --color-kumo-line: var(--wv-line-strong);
+  --color-kumo-hairline: var(--wv-line);
+  --color-kumo-shadow-drop: rgba(11, 31, 58, 0.16);
+  --color-kumo-shadow-edge: rgba(11, 31, 58, 0.1);
+
+  /* Tinta: o azul-marinho da carta */
+  --text-color-kumo-strong: var(--wv-ink);
+  --text-color-kumo-default: var(--wv-ink-soft);
+  --text-color-kumo-subtle: var(--wv-ink-muted);
+  --text-color-kumo-placeholder: var(--wv-placeholder);
+  --text-color-kumo-inactive: #9aa6b8;
+  --text-color-kumo-inverse: #ffffff;
+
+  /* Estados (os mesmos do mar: calmo, marola, agitado) */
+  --color-kumo-success: var(--wv-sea-calm);
+  --color-kumo-success-tint: var(--wv-sea-calm-tint);
+  --text-color-kumo-success: var(--wv-sea-calm);
+  --color-kumo-warning: var(--wv-sea-swell);
+  --color-kumo-warning-tint: var(--wv-sea-swell-tint);
+  --text-color-kumo-warning: var(--wv-sea-swell);
+  --color-kumo-danger: var(--wv-danger);
+  --color-kumo-danger-tint: var(--wv-danger-tint);
+  --text-color-kumo-danger: var(--wv-danger);
+  --color-kumo-info: var(--wv-ci);
+  --color-kumo-info-tint: var(--wv-c-mist);
+  --text-color-kumo-info: var(--wv-ci);
+
+  /* Raios retos (Carta náutica). `--radius` cobre os produtos com @theme inline (rounded-lg = var(--radius)). */
+  --radius: 6px;
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 12px;
+
+  /* Onda do botão líquido (o mesmo das landings), na corrente do produto */
+  --wv-wave-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 10'%3E%3Cpath d='M0 10V5Q20 0 40 5T80 5V10Z'/%3E%3C/svg%3E");
+  --wv-wave-primary: linear-gradient(100deg, var(--wv-ci), var(--wv-ch) 55%, color-mix(in srgb, var(--wv-ch) 72%, #000));
+  --wv-wave-secondary: var(--wv-c-strong);
+  --wv-wave-danger: linear-gradient(100deg, #b91c1c, #991b1b);
+}
+
+/* ── Botões do Kumo (Button e LinkButton): o único elemento redondo, com a onda no hover ────────────────────────
+   O Kumo não marca o botão com atributo; `group select-none items-center` só existe no botão dele (itens do menu
+   lateral têm `data-sidebar`; abas, checkbox e afins têm `role`). */
+:is(button, a).group.select-none.items-center:not([data-sidebar]):not([role]) {
+  border-radius: var(--wv-radius-button);
+}
+:is(button, a).group.select-none.items-center:not([data-sidebar]):not([role]):is(.bg-kumo-brand, .bg-kumo-danger, .ring-kumo-hairline) {
+  isolation: isolate;
+  overflow: hidden;
+}
+:is(button, a).group.select-none.items-center:not([data-sidebar]):not([role]):is(.bg-kumo-brand, .bg-kumo-danger, .ring-kumo-hairline):not(.absolute, .fixed, .sticky) {
+  position: relative;
+}
+:is(button, a).group.select-none.items-center:not([data-sidebar]):not([role]):is(.bg-kumo-brand, .bg-kumo-danger, .ring-kumo-hairline)::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 165%;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--wv-wave-fill, var(--wv-wave-primary));
+  transform: translateY(104%);
+  transition: transform 0.6s var(--wv-swell);
+  -webkit-mask: var(--wv-wave-mask) 0 0 / 80px 10px repeat-x, linear-gradient(#000 0 0) 0 9px / 100% 100% no-repeat;
+  mask: var(--wv-wave-mask) 0 0 / 80px 10px repeat-x, linear-gradient(#000 0 0) 0 9px / 100% 100% no-repeat;
+  animation: wv-wave-flow 1.4s linear infinite;
+  animation-play-state: paused;
+}
+:is(button, a).group.select-none.items-center.bg-kumo-brand:not([data-sidebar]):not([role]) {
+  --wv-wave-fill: var(--wv-wave-primary);
+}
+:is(button, a).group.select-none.items-center.bg-kumo-danger:not([data-sidebar]):not([role]) {
+  --wv-wave-fill: var(--wv-wave-danger);
+}
+/* Secundário: contorno firme na tinta da carta, a água sobe no tom claro do produto */
+:is(button, a).group.select-none.items-center.ring-kumo-hairline:not([data-sidebar]):not([role]) {
+  --wv-wave-fill: var(--wv-wave-secondary);
+  --tw-ring-color: var(--wv-ink);
+  color: var(--wv-ink);
+}
+:is(button, a).group.select-none.items-center:not([data-sidebar]):not([role]):is(.bg-kumo-brand, .bg-kumo-danger, .ring-kumo-hairline):not(:disabled, [aria-disabled='true']):is(:hover, :focus-visible, [data-state='open'])::before {
+  transform: translateY(-14%);
+  animation-play-state: running;
+}
+:is(button, a).group.select-none.items-center.bg-kumo-brand:not([data-sidebar]):not([role]):hover {
+  background-color: var(--color-kumo-brand);
+}
+:is(button, a).group.select-none.items-center.bg-kumo-danger:not([data-sidebar]):not([role]):hover {
+  background-color: var(--color-kumo-danger);
+}
+:is(button, a).group.select-none.items-center.ring-kumo-hairline:not([data-sidebar]):not([role]):hover {
+  background-color: var(--color-kumo-base);
+}
+@keyframes wv-wave-flow {
+  to {
+    -webkit-mask-position: 80px 0, 0 9px;
+    mask-position: 80px 0, 0 9px;
+  }
+}
+
+/* ── Tabelas do Kumo: cabeçalho com o traço forte da carta e números com dígitos de mesma largura ─────────── */
+table thead th {
+  font-variant-numeric: tabular-nums;
+}
+table td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Mar calmo e movimento reduzido: nenhum movimento, o estado final aparece completo ────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  :is(button, a).group.select-none.items-center:not([data-sidebar]):not([role])::before {
+    transition: none;
+    animation: none;
+  }
+}
+:root[data-calm-sea] *,
+:root[data-calm-sea] *::before,
+:root[data-calm-sea] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

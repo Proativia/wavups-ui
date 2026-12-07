@@ -1,0 +1,39 @@
+// @wavups/ui: design system das plataformas WavUps (Carta náutica).
+// CSS: importe "@wavups/ui/css/index.css" e o tema do produto "@wavups/ui/css/products/<produto>.css".
+
+export { PRODUCT_THEMES, BRAND_GRADIENT, CHART, RADIUS, SEA_STATES, WAVE_CUT_PATH, EASE_OUT, EASE_SWELL } from './generated/brand';
+export type { ProductId, ProductTheme } from './generated/brand';
+
+export { seaState, waitLevel, formatWait, rulerModel, hourBars, SEA_LABEL } from './lib/sea';
+export type { SeaState, SeaThresholds, RulerModel, RulerOptions, RulerTick, RulerZone } from './lib/sea';
+export { norm, matches, initials } from './lib/text';
+export { DEFAULT_PREFS, PREFS_STORAGE_KEY, parsePrefs, shouldCelebrate } from './lib/prefs';
+export type { ExperiencePrefs, CelebrationLevel, CelebrationSize } from './lib/prefs';
+export { contourPaths, wavePath } from './lib/shapes';
+
+export { ProductMark, Lockup, VisuallyHidden, cx } from './components/brand';
+export type { ProductMarkProps, LockupProps, MarkVariant } from './components/brand';
+export { SeaChip, WaveGlyph, Tag, Avatar, Kbd, avatarTone } from './components/signals';
+export type { SeaChipProps, TagProps, AvatarProps } from './components/signals';
+export { PageHeader, SectionCard, SoundingRuler, HourBars, TideBand, QueueList, DayTimeline, FigureRow, GoalMeter } from './components/dashboard';
+export type {
+  PageHeaderProps,
+  SectionCardProps,
+  SoundingRulerProps,
+  HourBarsProps,
+  TideBandProps,
+  QueueItemData,
+  QueueListProps,
+  TimelineEntry,
+  DayTimelineProps,
+  Figure,
+  GoalMeterProps,
+} from './components/dashboard';
+export { AppSidebar } from './components/sidebar';
+export type { AppSidebarProps, NavGroup, NavItem, LinkComponent, LinkProps } from './components/sidebar';
+export { EmptyState, ErrorState, WaveLoader, Skeleton, BayArt } from './components/states';
+export type { EmptyStateProps, ErrorStateProps, WaveLoaderProps } from './components/states';
+export { ExperienceProvider, ExperiencePreferences, WaveToaster, useExperience, useCelebrate } from './components/experience';
+export type { ExperienceProviderProps, CelebrateInput } from './components/experience';
+export { Select, OptionDot } from './components/select';
+export type { SelectProps, SelectOption } from './components/select';

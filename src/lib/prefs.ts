@@ -1,0 +1,42 @@
+/** Preferências de experiência da pessoa (decisão do PO em 2026-12-07). Guardadas no navegador. */
+export type CelebrationLevel = 'all' | 'big' | 'none';
+
+export interface ExperiencePrefs {
+  /** Todas as comemorações, só as grandes (meta batida, marco) ou nenhuma. */
+  celebrations: CelebrationLevel;
+  /** Som curto nas comemorações e ao receber mensagem. */
+  sounds: boolean;
+  /** Mar calmo: desliga todo movimento (o mesmo efeito de prefers-reduced-motion). */
+  calmSea: boolean;
+}
+
+export const DEFAULT_PREFS: ExperiencePrefs = { celebrations: 'all', sounds: true, calmSea: false };
+export const PREFS_STORAGE_KEY = 'wv-prefs';
+
+export function parsePrefs(raw: string | null | undefined): ExperiencePrefs {
+  if (!raw) return { ...DEFAULT_PREFS };
+  try {
+    const data = JSON.parse(raw) as Partial<Record<keyof ExperiencePrefs, unknown>>;
+    return {
+      celebrations: data.celebrations === 'big' || data.celebrations === 'none' || data.celebrations === 'all' ? data.celebrations : DEFAULT_PREFS.celebrations,
+      sounds: typeof data.sounds === 'boolean' ? data.sounds : DEFAULT_PREFS.sounds,
+      calmSea: typeof data.calmSea === 'boolean' ? data.calmSea : DEFAULT_PREFS.calmSea,
+    };
+  } catch {
+    return { ...DEFAULT_PREFS };
+  }
+}
+
+export type CelebrationSize = 'small' | 'big';
+
+/** Se a comemoração aparece. "Mar calmo" não esconde a comemoração: ela vira só o aviso, sem a onda. */
+export function shouldCelebrate(prefs: ExperiencePrefs, size: CelebrationSize): boolean {
+  if (prefs.celebrations === 'none') return false;
+  if (prefs.celebrations === 'big') return size === 'big';
+  return true;
+}
+
+/** A onda só passa pela tela com movimento liberado. */
+export function showsWave(prefs: ExperiencePrefs, reducedMotion: boolean): boolean {
+  return !prefs.calmSea && !reducedMotion;
+}

@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest';
+import { PRODUCT_THEMES } from '../src/generated/brand';
+import { buildRows, firstEnabled, nextEnabled, placePopover } from '../src/lib/listbox';
+import { DEFAULT_PREFS, parsePrefs, shouldCelebrate, showsWave } from '../src/lib/prefs';
+import { formatWait, hourBars, rulerModel, seaState, waitLevel } from '../src/lib/sea';
+import { contourPaths, wavePath } from '../src/lib/shapes';
+import { initials, matches, norm, typeahead } from '../src/lib/text';
+
+describe('estado do mar', () => {
+  it('zero é mar calmo, até 8 é marola, acima é agitado', () => {
+    expect(seaState(0)).toBe('calm');
+    expect(seaState(1)).toBe('swell');
+    expect(seaState(8)).toBe('swell');
+    expect(seaState(9)).toBe('rough');
+    expect(seaState(Number.NaN)).toBe('calm');
+    expect(seaState(-3)).toBe('calm');
+  });
+  it('aceita limite próprio por tela', () => {
+    expect(seaState(4, { swellMax: 3 })).toBe('rough');
+  });
+  it('tempo de espera ganha cor depois de 15 e de 60 min', () => {
+    expect(waitLevel(14)).toBe('calm');
+    expect(waitLevel(15)).toBe('swell');
+    expect(waitLevel(60)).toBe('rough');
+  });
+  it('formata a espera em português', () => {
+    expect(formatWait(0.4)).toBe('agora');
+    expect(formatWait(8)).toBe('8 min');
+    expect(formatWait(60)).toBe('1 h');
+    expect(formatWait(65)).toBe('1 h 05');
+    expect(formatWait(60 * 24)).toBe('1 dia');
+    expect(formatWait(60 * 24 * 3)).toBe('3 dias');
+  });
+});
+
+describe('régua de sondagem', () => {
+  const m = rulerModel(12, 530);
+  it('vai de 0 a 20 com rótulo a cada 5 e "20+" no fim', () => {
+    expect(m.ticks).toHaveLength(21);
+    expect(m.ticks.filter((t) => t.label).map((t) => t.label)).toEqual(['0', '5', '10', '15', '20+']);
+    expect(m.ticks[0]?.x).toBe(8);
+    expect(m.ticks[20]?.x).toBe(530 - 22);
+  });
+  it('faixas encostam uma na outra: calmo 0–1, marola 1–9, agitado 9–20', () => {
+    const [calm, swell, rough] = m.zones;
+    expect(calm?.x2).toBe(swell?.x1);
+    expect(swell?.x2).toBe(rough?.x1);
+    expect(swell?.x2).toBeCloseTo(m.ticks[9]?.x ?? 0);
+  });
+  it('o marcador para no fim da escala, mas guarda o valor real', () => {
+    const big = rulerModel(37, 530);
+    expect(big.marker.x).toBe(530 - 22);
+    expect(big.marker.value).toBe(37);
+    expect(big.marker.clamped).toBe(true);
+  });
+  it('barras por hora: a maior até agora vale 1 e as futuras ficam zeradas', () => {
+    const bars = hourBars([2, 8, 4, 9, 9], 2);
+    expect(bars.map((b) => b.height)).toEqual([0.25, 1, 0.5, 0, 0]);
+    expect(bars[2]?.now).toBe(true);
+    expect(bars[3]?.future).toBe(true);
+  });
+});
+
+describe('busca e teclado do select', () => {
+  const options = [
+    { value: 'a', label: 'Negociação', group: 'Vendas' },
+    { value: 'b', label: 'Proposta', group: 'Vendas', disabled: true },
+    { value: 'c', label: 'Ganho', group: 'Fechamento', description: 'Pagamento confirmado' },
+    { value: 'd', label: 'Perdido', group: 'Fechamento' },
+  ];
+  it('busca ignora acento e maiúsculas, e olha a descrição', () => {
+    expect(norm('  NegociAÇÃO ')).toBe('negociacao');
+    expect(matches('negociacao', 'Negociação')).toBe(true);
+    expect(buildRows(options, 'pagamento').visible.map((o) => o.value)).toEqual(['c']);
+  });
+  it('põe o nome do grupo antes da primeira opção de cada grupo', () => {
+    const { rows } = buildRows(options, '');
+    expect(rows.map((r) => (r.kind === 'group' ? `#${r.label}` : r.option.value))).toEqual(['#Vendas', 'a', 'b', '#Fechamento', 'c', 'd']);
+  });
+  it('setas pulam opções desabilitadas e param nas pontas', () => {
+    expect(nextEnabled(options, 0, 1)).toBe(2);
+    expect(nextEnabled(options, 3, 1)).toBe(3);
+    expect(nextEnabled(options, 2, -1)).toBe(0);
+    expect(firstEnabled(options, true)).toBe(3);
+  });
+  it('busca por digitação continua depois da opção atual', () => {
+    const labels = ['Ana', 'Bruno', 'Alice', 'Beatriz'];
+    expect(typeahead(labels, 'a', 0)).toBe(2);
+    expect(typeahead(labels, 'b', 2)).toBe(3);
+    expect(typeahead(labels, 'z', 0)).toBe(-1);
+  });
+  it('abre para cima quando falta espaço embaixo', () => {
+    const vp = { width: 1200, height: 800 };
+    expect(placePopover({ top: 100, bottom: 140, left: 20, width: 300 }, vp).side).toBe('bottom');
+    const up = placePopover({ top: 700, bottom: 740, left: 20, width: 300 }, vp);
+    expect(up.side).toBe('top');
+    expect(up.top + up.maxHeight).toBe(700 - 6);
+  });
+  it('não sai da tela pela direita e respeita a largura mínima', () => {
+    const p = placePopover({ top: 100, bottom: 140, left: 1150, width: 80 }, { width: 1200, height: 800 });
+    expect(p.width).toBe(220);
+    expect(p.left + p.width).toBeLessThanOrEqual(1200 - 8);
+  });
+});
+
+describe('preferências de experiência', () => {
+  it('lê o que está salvo e ignora lixo', () => {
+    expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
+    expect(parsePrefs('{quebrado')).toEqual(DEFAULT_PREFS);
+    expect(parsePrefs('{"celebrations":"big","sounds":false,"calmSea":"sim"}')).toEqual({ celebrations: 'big', sounds: false, calmSea: false });
+  });
+  it('"só as grandes" esconde as pequenas; "nenhuma" esconde tudo', () => {
+    expect(shouldCelebrate({ ...DEFAULT_PREFS, celebrations: 'big' }, 'small')).toBe(false);
+    expect(shouldCelebrate({ ...DEFAULT_PREFS, celebrations: 'big' }, 'big')).toBe(true);
+    expect(shouldCelebrate({ ...DEFAULT_PREFS, celebrations: 'none' }, 'big')).toBe(false);
+  });
+  it('Mar calmo e movimento reduzido tiram a onda, não o aviso', () => {
+    expect(showsWave({ ...DEFAULT_PREFS, calmSea: true }, false)).toBe(false);
+    expect(showsWave(DEFAULT_PREFS, true)).toBe(false);
+    expect(showsWave(DEFAULT_PREFS, false)).toBe(true);
+  });
+});
+
+describe('marca', () => {
+  it('cada produto tem a corrente completa (cor, tinta, hover, claro, tons)', () => {
+    for (const id of ['crm', 'mail', 'finance', 'coworking'] as const) {
+      const t = PRODUCT_THEMES[id];
+      for (const v of [t.color, t.ink, t.hover, t.light, t.paper, t.mist, t.strong]) expect(v).toMatch(/^#[0-9A-F]{6}$/i);
+    }
+    expect(PRODUCT_THEMES.crm.ink).toBe('#6D28D9');
+    expect(PRODUCT_THEMES.coworking.color).toBe('#10B981');
+  });
+  it('iniciais e desenhos', () => {
+    expect(initials('Ana Ribeiro')).toBe('AR');
+    expect(initials('joão')).toBe('JO');
+    expect(initials('  ')).toBe('?');
+    expect(contourPaths(0, 0, 3)).toHaveLength(3);
+    expect(wavePath(10, 4, 50, 100, 40)).toBe('M0 10 q12.5 -4 25 0 t25 0 q12.5 -4 25 0 t25 0 V40 H0Z');
+  });
+});

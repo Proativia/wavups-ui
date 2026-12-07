@@ -1,0 +1,12 @@
+/* WavUps Finance: a corrente do produto. Gerado por scripts/build-ui.mjs a partir de tokens/brand.json. Não edite à mão. */
+:root,
+[data-wv-product='finance'] {
+  --wv-product: finance;
+  --wv-c: #06B6D4;
+  --wv-ci: #0E7490;
+  --wv-ch: #155E75;
+  --wv-cl: #67E8F9;
+  --wv-c-paper: #F0FBFD;
+  --wv-c-mist: #DFF6FA;
+  --wv-c-strong: #CFFAFE;
+}

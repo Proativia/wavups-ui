@@ -1,0 +1,12 @@
+/* WavUps Mail: a corrente do produto. Gerado por scripts/build-ui.mjs a partir de tokens/brand.json. Não edite à mão. */
+:root,
+[data-wv-product='mail'] {
+  --wv-product: mail;
+  --wv-c: #3B82F6;
+  --wv-ci: #1D4ED8;
+  --wv-ch: #1E40AF;
+  --wv-cl: #7CB4FF;
+  --wv-c-paper: #F4F7FD;
+  --wv-c-mist: #E9EFFB;
+  --wv-c-strong: #E1EAFC;
+}

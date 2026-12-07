@@ -1,0 +1,12 @@
+/* WavUps Marketing: a corrente do produto. Gerado por scripts/build-ui.mjs a partir de tokens/brand.json. Não edite à mão. */
+:root,
+[data-wv-product='marketing'] {
+  --wv-product: marketing;
+  --wv-c: #FD00E0;
+  --wv-ci: #B3008F;
+  --wv-ch: #8F0072;
+  --wv-cl: #FF6BEF;
+  --wv-c-paper: #FFF7FD;
+  --wv-c-mist: #FFEEFB;
+  --wv-c-strong: #FFE4FB;
+}

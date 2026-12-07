@@ -1,0 +1,165 @@
+import { writeFileSync, readFileSync } from 'node:fs';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import {
+  AppSidebar,
+  DayTimeline,
+  EmptyState,
+  FigureRow,
+  GoalMeter,
+  HourBars,
+  PageHeader,
+  QueueList,
+  SectionCard,
+  Select,
+  SeaChip,
+  TideBand,
+  WaveLoader,
+  OptionDot,
+} from '../src';
+
+/** O "Seu dia" do CRM montado só com os componentes do pacote (os mesmos dados da prévia aprovada). */
+function SeuDia() {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '264px minmax(0,1fr)', minHeight: '100vh' }}>
+      <AppSidebar
+        product="crm"
+        account={{ name: 'Doce Lar Móveis', plan: 'Plano Equipe' }}
+        onSearch={() => {}}
+        currentId="dia"
+        groups={[
+          {
+            id: 'main',
+            items: [
+              { id: 'dia', label: 'Seu dia', href: '/' },
+              { id: 'conversas', label: 'Conversas', href: '/conversas', count: 12 },
+              { id: 'tarefas', label: 'Tarefas', href: '/tarefas', count: 3 },
+            ],
+          },
+          {
+            id: 'vendas',
+            label: 'Vendas',
+            items: [
+              { id: 'negocios', label: 'Negócios', href: '/negocios' },
+              { id: 'contatos', label: 'Contatos', href: '/contatos' },
+              { id: 'campanhas', label: 'Campanhas', href: '/campanhas' },
+            ],
+          },
+          {
+            id: 'fixados',
+            label: 'Fixados',
+            items: [
+              { id: 'f1', label: 'Funil Lojas', href: '/funil/1', pinColor: '#8B5CF6' },
+              { id: 'f2', label: 'Funil Atacado', href: '/funil/2', pinColor: '#F59E0B' },
+            ],
+          },
+        ]}
+        footer={[
+          { id: 'cfg', label: 'Configurações', href: '/configuracoes' },
+          { id: 'ajuda', label: 'Ajuda', href: '/ajuda' },
+        ]}
+        user={{ name: 'Ana Ribeiro', status: 'Disponível', presence: 'online' }}
+      />
+      <main style={{ padding: '28px 32px', display: 'flex', flexDirection: 'column', gap: 16, background: 'var(--wv-paper)' }}>
+        <PageHeader title="Bom dia, Ana" subtitle="Domingo, 7 de dezembro" />
+        <TideBand
+          count={12}
+          label="pessoas esperando resposta"
+          detail="A mais antiga espera há 42 min. A IA respondeu 31 conversas hoje."
+          aside={<HourBars label="Conversas por hora" summary="pico às 10h" hours={[8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]} values={[6, 14, 19]} />}
+        />
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.4fr) minmax(0,1fr)', gap: 16 }}>
+          <SectionCard title="Quem espera" count="12">
+            <QueueList
+              onOpen={() => {}}
+              items={[
+                { id: '1', name: 'Marina Lopes', preview: 'Consegue entregar até sexta?', waitingMinutes: 42 },
+                { id: '2', name: 'Pedro Alves', preview: 'Mandei o comprovante agora', waitingMinutes: 18 },
+                { id: '3', name: 'Carla Dias', preview: 'Tem na cor areia?', waitingMinutes: 4 },
+              ]}
+            />
+          </SectionCard>
+          <SectionCard title="Hoje">
+            <DayTimeline
+              now="10:12"
+              entries={[
+                { id: 'a', time: '09:00', title: 'Reunião de vendas', done: true },
+                { id: 'b', time: '11:30', title: 'Ligar para Marina Lopes', detail: 'Proposta R$ 18.400' },
+                { id: 'c', time: '15:00', title: 'Visita à loja do centro' },
+              ]}
+            />
+          </SectionCard>
+        </div>
+        <SectionCard title="Dezembro">
+          <FigureRow
+            figures={[
+              { id: 'v', label: 'Vendido', value: 'R$ 84.300', hint: '+12% sobre novembro' },
+              { id: 'n', label: 'Negócios ganhos', value: '23' },
+              { id: 't', label: 'Tempo de resposta', value: '6 min' },
+              { id: 'c', label: 'Conversão', value: '18%' },
+            ]}
+          />
+          <GoalMeter label="Meta de dezembro" progress={0.7} valueText="R$ 84.300 de R$ 120.000" hint="Faltam R$ 35.700 em 17 dias úteis." />
+        </SectionCard>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 16, alignItems: 'start' }}>
+          <SectionCard title="Sinais">
+            <div style={{ display: 'flex', gap: 8, padding: 18 }}>
+              <SeaChip state="calm" />
+              <SeaChip state="swell" />
+              <SeaChip state="rough" />
+            </div>
+            <div style={{ padding: '0 18px 18px' }}>
+              <Select
+                aria-label="Etapa"
+                value="b"
+                onValueChange={() => {}}
+                options={[
+                  { value: 'a', label: 'Primeiro contato', lead: <OptionDot color="#94A3B8" /> },
+                  { value: 'b', label: 'Proposta enviada', lead: <OptionDot color="#8B5CF6" /> },
+                ]}
+              />
+            </div>
+          </SectionCard>
+          <SectionCard title="Tarefas atrasadas">
+            <EmptyState title="Nada atrasado" description="Tudo em dia. Novas tarefas aparecem aqui quando passarem do prazo." />
+          </SectionCard>
+          <SectionCard title="Carregando">
+            <div style={{ display: 'grid', placeItems: 'center', padding: 24 }}>
+              <WaveLoader />
+            </div>
+          </SectionCard>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+describe('render no servidor', () => {
+  const html = renderToStaticMarkup(<SeuDia />);
+
+  it('monta o Seu dia inteiro sem erro, com a semântica esperada', () => {
+    expect(html).toContain('aria-label="Menu principal"');
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain('data-state="rough"');
+    expect(html).toContain('role="combobox"');
+    expect(html).toContain('role="meter"');
+    expect(html).toContain('aria-valuenow="70"');
+    // A linha do "agora" entra entre 09:00 e 11:30
+    expect(html.indexOf('Agora, 10:12')).toBeGreaterThan(html.indexOf('09:00'));
+    expect(html.indexOf('Agora, 10:12')).toBeLessThan(html.indexOf('11:30'));
+    // Contagem zero não aparece; espera de 42 min é marola
+    expect(html).toContain('data-level="swell"');
+  });
+
+  it('grava uma página de conferência visual quando WV_DEMO_OUT está definido', () => {
+    const out = process.env.WV_DEMO_OUT;
+    if (!out) return;
+    const css = ['tokens.css', 'components.css', 'kumo-bridge.css', 'products/crm.css']
+      .map((f) => readFileSync(new URL(`../css/${f}`, import.meta.url), 'utf8'))
+      .join('\n');
+    writeFileSync(
+      out,
+      `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/geist@1/dist/fonts/geist-sans/style.css"><style>${css}\nbody{margin:0;font-family:var(--wv-font);font-size:14px;color:var(--wv-ink)}</style></head><body>${html}</body></html>`,
+    );
+  });
+});

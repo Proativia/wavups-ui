@@ -1,0 +1,6 @@
+/* @wavups/ui: tudo de uma vez. Importe depois de "@cloudflare/kumo/styles" e antes do tema do produto:
+     @import "@wavups/ui/css/index.css";
+     @import "@wavups/ui/css/products/crm.css"; */
+@import './tokens.css';
+@import './components.css';
+@import './kumo-bridge.css';

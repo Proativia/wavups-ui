@@ -1,0 +1,34 @@
+/* Gerado por scripts/build-ui.mjs a partir de tokens/brand.json. Não edite à mão. */
+:root {
+  --wv-paper: #F3F7FB;
+  --wv-surface: #FFFFFF;
+  --wv-recessed: #EAF0F6;
+  --wv-ink: #0B1F3A;
+  --wv-ink-soft: #2B3D57;
+  --wv-ink-muted: #5A6B85;
+  --wv-placeholder: #8593A8;
+  --wv-line: rgba(11, 31, 58, 0.12);
+  --wv-line-strong: rgba(11, 31, 58, 0.28);
+  --wv-contour: rgba(11, 31, 58, 0.08);
+  --wv-radius-control: 8px;
+  --wv-radius-card: 10px;
+  --wv-radius-popover: 8px;
+  --wv-radius-badge: 6px;
+  --wv-radius-row: 4px;
+  --wv-radius-button: 9999px;
+  --wv-sea-calm: #15803D;
+  --wv-sea-calm-tint: #E7F6EC;
+  --wv-sea-swell: #9A3412;
+  --wv-sea-swell-tint: #FFF1E7;
+  --wv-sea-rough: #B91C1C;
+  --wv-sea-rough-tint: #FEF2F2;
+  --wv-danger: #B91C1C;
+  --wv-danger-tint: #FEF2F2;
+  --wv-success: #15803D;
+  --wv-warning: #9A3412;
+  --wv-toast: #0B1F3A;
+  --wv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --wv-swell: cubic-bezier(0.3, 0.7, 0.2, 1);
+  --wv-font: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --wv-brand-gradient: linear-gradient(135deg, #FF6B35 0%, #FD00E0 28%, #8B5CF6 55%, #3B82F6 78%, #06B6D4 100%);
+}

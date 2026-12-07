@@ -1,0 +1,296 @@
+'use client';
+
+import { Check, Info, Warning, X } from '@phosphor-icons/react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Toaster, toast, type ToasterProps } from 'sonner';
+import {
+  DEFAULT_PREFS,
+  PREFS_STORAGE_KEY,
+  parsePrefs,
+  shouldCelebrate,
+  showsWave,
+  type CelebrationLevel,
+  type CelebrationSize,
+  type ExperiencePrefs,
+} from '../lib/prefs';
+import { contourPaths, wavePath } from '../lib/shapes';
+
+/* ── Avisos: o sonner com a cara da Carta náutica (os toast() que já existem mudam sozinhos) ─────────────── */
+
+export function WaveToaster(props: ToasterProps) {
+  return (
+    <Toaster
+      position="bottom-right"
+      gap={10}
+      visibleToasts={4}
+      icons={{
+        success: <Check weight="bold" />,
+        error: <X weight="bold" />,
+        warning: <Warning weight="bold" />,
+        info: <Info weight="bold" />,
+      }}
+      {...props}
+      toastOptions={{
+        unstyled: true,
+        ...props.toastOptions,
+        classNames: {
+          toast: 'wv-toast',
+          title: 'wv-toast__title',
+          description: 'wv-toast__description',
+          actionButton: 'wv-toast__action',
+          cancelButton: 'wv-toast__cancel',
+          closeButton: 'wv-toast__close',
+          ...props.toastOptions?.classNames,
+        },
+      }}
+    />
+  );
+}
+
+/* ── Preferências e comemorações ──────────────────────────────────────────────────────────────────────────── */
+
+export interface CelebrateInput {
+  /** "Negócio ganho", "Meta batida". Curto. */
+  title: string;
+  /** O fato concreto ("R$ 18.400 com Marina Lopes. A meta subiu."). */
+  description?: string;
+  /** "big" só para marcos (meta batida, primeira venda). As pessoas podem desligar as pequenas. */
+  size?: CelebrationSize;
+}
+
+interface ExperienceContextValue {
+  prefs: ExperiencePrefs;
+  setPrefs: (patch: Partial<ExperiencePrefs>) => void;
+  /** Movimento liberado (sem Mar calmo e sem prefers-reduced-motion). */
+  motion: boolean;
+  celebrate: (input: CelebrateInput) => void;
+}
+
+const ExperienceContext = createContext<ExperienceContextValue | null>(null);
+
+export interface ExperienceProviderProps {
+  children: ReactNode;
+  /** Leva para Configurações > Experiência (o botão "Ajustar" do aviso da comemoração). */
+  onAdjust?: () => void;
+  /** Preferências salvas no servidor, se o produto guardar por usuário. Senão, ficam no navegador. */
+  initialPrefs?: Partial<ExperiencePrefs>;
+  /** Chamado quando a pessoa muda uma preferência (para salvar no servidor). */
+  onPrefsChange?: (prefs: ExperiencePrefs) => void;
+}
+
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduced(mq.matches);
+    const on = () => setReduced(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return reduced;
+}
+
+/** Som curto: duas notas nas pequenas, um arpejo nas grandes. Só com "Sons" ligado. */
+function chime(big: boolean) {
+  try {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const a = new Ctx();
+    const notes = big ? [523, 659, 784, 1047] : [587, 880];
+    notes.forEach((f, i) => {
+      const o = a.createOscillator();
+      const g = a.createGain();
+      const t = a.currentTime + i * 0.09;
+      o.type = 'sine';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.12, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+      o.connect(g).connect(a.destination);
+      o.start(t);
+      o.stop(t + 0.65);
+    });
+    window.setTimeout(() => void a.close(), 1200);
+  } catch {
+    /* sem áudio: segue sem som */
+  }
+}
+
+/**
+ * Envolve o app: guarda as preferências de experiência, liga o Mar calmo no <html data-calm-sea> e
+ * desenha a onda das comemorações na cor do produto. Coloque um <WaveToaster /> dentro dele.
+ */
+export function ExperienceProvider({ children, onAdjust, initialPrefs, onPrefsChange }: ExperienceProviderProps) {
+  const [prefs, setPrefsState] = useState<ExperiencePrefs>({ ...DEFAULT_PREFS, ...initialPrefs });
+  const [moment, setMoment] = useState<(CelebrateInput & { key: number }) | null>(null);
+  const reduced = usePrefersReducedMotion();
+  const timers = useRef<number[]>([]);
+  const onChange = useRef(onPrefsChange);
+  onChange.current = onPrefsChange;
+
+  // Lê o que está salvo no navegador depois de montar (evita diferença com o HTML do servidor)
+  useEffect(() => {
+    if (initialPrefs) return;
+    setPrefsState(parsePrefs(window.localStorage.getItem(PREFS_STORAGE_KEY)));
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === PREFS_STORAGE_KEY) setPrefsState(parsePrefs(e.newValue));
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [initialPrefs]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (prefs.calmSea) root.setAttribute('data-calm-sea', '');
+    else root.removeAttribute('data-calm-sea');
+  }, [prefs.calmSea]);
+
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+
+  const setPrefs = useCallback((patch: Partial<ExperiencePrefs>) => {
+    setPrefsState((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        /* navegador sem armazenamento: vale só nesta aba */
+      }
+      onChange.current?.(next);
+      return next;
+    });
+  }, []);
+
+  const prefsRef = useRef(prefs);
+  prefsRef.current = prefs;
+  const motion = showsWave(prefs, reduced);
+  const motionRef = useRef(motion);
+  motionRef.current = motion;
+
+  const celebrate = useCallback(
+    ({ title, description, size = 'small' }: CelebrateInput) => {
+      const p = prefsRef.current;
+      if (!shouldCelebrate(p, size)) return;
+      if (p.sounds) chime(size === 'big');
+      const notice = () =>
+        toast.success(`${title}!`, {
+          ...(description ? { description } : {}),
+          duration: 7000,
+          action: {
+            label: 'Desativar comemorações',
+            onClick: () => {
+              setPrefs({ celebrations: 'none' });
+              toast('Comemorações desativadas', { description: 'Você pode religar em Configurações, Experiência.' });
+            },
+          },
+          ...(onAdjust ? { cancel: { label: 'Ajustar', onClick: onAdjust } } : {}),
+        });
+      if (!motionRef.current) {
+        notice();
+        return;
+      }
+      setMoment({ title, ...(description ? { description } : {}), size, key: Date.now() });
+      timers.current.push(window.setTimeout(notice, 1900), window.setTimeout(() => setMoment(null), 2600));
+    },
+    [onAdjust, setPrefs],
+  );
+
+  const value = useMemo(() => ({ prefs, setPrefs, motion, celebrate }), [prefs, setPrefs, motion, celebrate]);
+
+  return (
+    <ExperienceContext.Provider value={value}>
+      {children}
+      {moment ? <Moment key={moment.key} title={moment.title} {...(moment.description ? { description: moment.description } : {})} /> : null}
+    </ExperienceContext.Provider>
+  );
+}
+
+export function useExperience(): ExperienceContextValue {
+  const ctx = useContext(ExperienceContext);
+  if (!ctx) throw new Error('useExperience precisa estar dentro de <ExperienceProvider>.');
+  return ctx;
+}
+
+/** Atalho: const celebrate = useCelebrate(); celebrate({ title: 'Negócio ganho', description: '...' }). */
+export function useCelebrate(): (input: CelebrateInput) => void {
+  return useExperience().celebrate;
+}
+
+/** A onda que atravessa a tela na cor do produto, com o título no meio. */
+function Moment({ title, description }: { title: string; description?: string }) {
+  const crest = useMemo(() => wavePath(30, 14, 200, 1400, 62), []);
+  const rings = useMemo(() => contourPaths(450, 380, 14, 0.6), []);
+  return (
+    <div className="wv-moment" aria-live="polite">
+      <div className="wv-moment__sea">
+        <svg className="wv-moment__crest" viewBox="0 0 1200 62" preserveAspectRatio="none" aria-hidden="true">
+          <path d={crest} style={{ fill: 'var(--wv-c)' }} />
+        </svg>
+        <div className="wv-moment__body" />
+        <svg className="wv-moment__contour" viewBox="0 0 900 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="#fff">
+          {rings.map((d) => (
+            <path key={d.slice(0, 24)} d={d} />
+          ))}
+        </svg>
+      </div>
+      <div className="wv-moment__msg">
+        <div className="wv-moment__title">{title}</div>
+        {description ? <p className="wv-moment__text">{description}</p> : null}
+      </div>
+    </div>
+  );
+}
+
+/* ── Configurações > Experiência ──────────────────────────────────────────────────────────────────────────── */
+
+const LEVELS: { value: CelebrationLevel; label: string; hint: string }[] = [
+  { value: 'all', label: 'Todas', hint: 'Negócio ganho, fatura paga, fila zerada e as metas.' },
+  { value: 'big', label: 'Só as grandes', hint: 'Meta batida e marcos, como a primeira venda do mês.' },
+  { value: 'none', label: 'Nenhuma', hint: 'Sem onda e sem aviso de comemoração.' },
+];
+
+/** O painel de Configurações > Experiência: comemorações, sons e Mar calmo. */
+export function ExperiencePreferences({ title = 'Comemorações' }: { title?: string }) {
+  const { prefs, setPrefs, celebrate } = useExperience();
+  return (
+    <div className="wv-prefs">
+      <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <legend className="wv-prefs__title">{title}</legend>
+        {LEVELS.map((l) => (
+          <label key={l.value} className="wv-opt">
+            <input type="radio" name="wv-celebrations" value={l.value} checked={prefs.celebrations === l.value} onChange={() => setPrefs({ celebrations: l.value })} />
+            <span className="wv-opt__label">{l.label}</span>
+            <span className="wv-opt__hint">{l.hint}</span>
+          </label>
+        ))}
+      </fieldset>
+      <label className="wv-switch">
+        <span>
+          <span className="wv-switch__label">Sons</span>
+          <span className="wv-switch__hint">Um som curto nas comemorações.</span>
+        </span>
+        <input type="checkbox" role="switch" checked={prefs.sounds} onChange={(e) => setPrefs({ sounds: e.target.checked })} />
+        <span className="wv-switch__track" aria-hidden="true" />
+      </label>
+      <label className="wv-switch">
+        <span>
+          <span className="wv-switch__label">Mar calmo</span>
+          <span className="wv-switch__hint">Desliga as animações. As comemorações viram só o aviso.</span>
+        </span>
+        <input type="checkbox" role="switch" checked={prefs.calmSea} onChange={(e) => setPrefs({ calmSea: e.target.checked })} />
+        <span className="wv-switch__track" aria-hidden="true" />
+      </label>
+      {prefs.celebrations !== 'none' ? (
+        <div>
+          <button
+            type="button"
+            className="wv-toast__action"
+            style={{ background: 'var(--wv-ink)', marginTop: 4 }}
+            onClick={() => celebrate({ title: 'Assim fica', description: 'Uma comemoração de teste.', size: 'big' })}
+          >
+            Ver como fica
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

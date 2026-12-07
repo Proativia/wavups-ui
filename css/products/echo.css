@@ -1,0 +1,12 @@
+/* WavUps Echo: a corrente do produto. Gerado por scripts/build-ui.mjs a partir de tokens/brand.json. Não edite à mão. */
+:root,
+[data-wv-product='echo'] {
+  --wv-product: echo;
+  --wv-c: #FF6B35;
+  --wv-ci: #C2410C;
+  --wv-ch: #C2410C;
+  --wv-cl: #FFA47A;
+  --wv-c-paper: #FFF6F1;
+  --wv-c-mist: #FFE9DD;
+  --wv-c-strong: #FFDCC8;
+}

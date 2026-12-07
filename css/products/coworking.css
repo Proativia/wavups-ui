@@ -1,0 +1,12 @@
+/* WavUps Coworking: a corrente do produto. Gerado por scripts/build-ui.mjs a partir de tokens/brand.json. Não edite à mão. */
+:root,
+[data-wv-product='coworking'] {
+  --wv-product: coworking;
+  --wv-c: #10B981;
+  --wv-ci: #047857;
+  --wv-ch: #065F46;
+  --wv-cl: #6EE7B7;
+  --wv-c-paper: #EFFAF5;
+  --wv-c-mist: #DDF5EA;
+  --wv-c-strong: #D1FAE5;
+}
