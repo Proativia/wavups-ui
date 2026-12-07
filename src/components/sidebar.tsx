@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Lockup, ProductMark, cx, type MarkVariant } from './brand';
+import { ScrollArea } from './scroll-area';
 import { Avatar, Kbd } from './signals';
 
 /** Componente de link do produto (por exemplo, o Link do Next). Recebe href, className, children e aria-current. */
@@ -253,6 +254,7 @@ export function AppSidebar({
             </span>
           </button>
         ) : null}
+        <ScrollArea className="wv-sb__scroll">
         <nav ref={nav} className="wv-sb__nav">
           {hl ? <span className="wv-sb__hl" style={{ transform: `translateY(${hl.top}px)`, height: hl.height }} aria-hidden="true" /> : null}
           {groups.map((g) => (
@@ -262,6 +264,7 @@ export function AppSidebar({
             </div>
           ))}
         </nav>
+        </ScrollArea>
         {footer?.length || user || userSlot || collapsible ? (
           <div className="wv-sb__foot">
             {footer?.map(renderItem)}

@@ -239,3 +239,21 @@ describe('padrão da casca (1.3.0)', () => {
     expect(search).toContain('data-testid="header-search"');
   });
 });
+
+describe('ajustes da 1.4.0', () => {
+  it('cartões dentro do DayGrid rolam com a barra fina; fora dele, não', () => {
+    const inGrid = renderToStaticMarkup(<DayGrid main={<SectionCard title="Quem espera">fila</SectionCard>} aside={<SectionCard title="Hoje">dia</SectionCard>} />);
+    expect(inGrid.match(/wv-card__body/g)?.length).toBe(2);
+    const alone = renderToStaticMarkup(<SectionCard title="Meta">meta</SectionCard>);
+    expect(alone).not.toContain('wv-card__body');
+  });
+  it('menu lateral rola com a barra fina', () => {
+    const html = renderToStaticMarkup(<AppSidebar product="crm" groups={[{ id: 'dia', items: [{ id: 'dia', label: 'Seu dia', href: '/' }] }]} />);
+    expect(html).toContain('wv-sb__scroll');
+  });
+  it('DayHeader sem nome ainda: saudação com o espaço do nome pulsando, nunca sozinha', () => {
+    const html = renderToStaticMarkup(<DayHeader name={undefined} />);
+    expect(html).toContain('data-loading="true"');
+    expect(html).toContain('wv-ph__name-loading');
+  });
+});

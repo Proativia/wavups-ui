@@ -111,10 +111,10 @@
 :is(button, a).group.select-none.items-center.bg-kumo-danger:not([data-sidebar]):not([role]) {
   --wv-wave-fill: var(--wv-wave-danger);
 }
-/* Secundário: contorno firme na tinta da carta, a água sobe no tom claro do produto */
+/* Secundário: contorno na tinta da carta, mais claro (1.4.0); escurece no hover; a água sobe no tom claro do produto */
 :is(button, a).group.select-none.items-center.ring-kumo-hairline:not([data-sidebar]):not([role]) {
   --wv-wave-fill: var(--wv-wave-secondary);
-  --tw-ring-color: var(--wv-ink);
+  --tw-ring-color: color-mix(in srgb, var(--wv-ink) 30%, transparent);
   color: var(--wv-ink);
 }
 :is(button, a).group.select-none.items-center:not([data-sidebar]):not([role]):is(.bg-kumo-brand, .bg-kumo-danger, .ring-kumo-hairline):not(:disabled, [aria-disabled='true']):is(:hover, :focus-visible, [data-state='open'])::before {
@@ -129,6 +129,7 @@
 }
 :is(button, a).group.select-none.items-center.ring-kumo-hairline:not([data-sidebar]):not([role]):hover {
   background-color: var(--color-kumo-base);
+  --tw-ring-color: color-mix(in srgb, var(--wv-ink) 60%, transparent);
 }
 @keyframes wv-wave-flow {
   to {

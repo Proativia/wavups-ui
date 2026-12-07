@@ -35,6 +35,8 @@ export type {
   GoalMeterProps,
 } from './components/dashboard';
 export { AppSidebar } from './components/sidebar';
+export { ScrollArea } from './components/scroll-area';
+export type { ScrollAreaProps } from './components/scroll-area';
 export { HeaderSearch } from './components/header';
 export type { HeaderSearchProps } from './components/header';
 export type { AppSidebarProps, NavGroup, NavItem, LinkComponent, LinkProps } from './components/sidebar';

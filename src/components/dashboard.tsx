@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
-import { dayLabel, greetingTitle } from '../lib/greeting';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { dayLabel, greetingFor, greetingTitle } from '../lib/greeting';
 import { formatWait, hourBars, rulerModel, seaState, waitLevel, type SeaState } from '../lib/sea';
 import { contourPaths } from '../lib/shapes';
 import { cx } from './brand';
+import { ScrollArea } from './scroll-area';
 import { Avatar, SeaChip } from './signals';
 
 /* ── Cabeçalho de página ──────────────────────────────────────────────────────────────────────────────────── */
@@ -33,7 +34,10 @@ export function PageHeader({ title, subtitle, actions, className }: PageHeaderPr
 /* ── Cabeçalho do Seu dia ──────────────────────────────────────────────────────────────────────────────────── */
 
 export interface DayHeaderProps {
-  /** Nome da pessoa (usa só o primeiro): "Bom dia, João". */
+  /**
+   * Nome da pessoa (usa só o primeiro): "Bom dia, João". `undefined` = ainda carregando (mostra um espaço pulsando no
+   * lugar do nome, para a saudação nunca aparecer sozinha e depois mudar).
+   */
   name?: string | null;
   /** Fuso da saudação e da data (padrão: America/Sao_Paulo). */
   timeZone?: string;
@@ -59,9 +63,15 @@ export function DayHeader({ name, timeZone, detail, actions, className, titleTes
   return (
     <PageHeader
       title={
-        <span data-testid={titleTestId} suppressHydrationWarning>
-          {greetingTitle(name, now, timeZone)}
-        </span>
+        name === undefined ? (
+          <span data-testid={titleTestId} data-loading="true" suppressHydrationWarning>
+            {greetingFor(now, timeZone)}, <span className="wv-ph__name-loading" aria-hidden="true" />
+          </span>
+        ) : (
+          <span data-testid={titleTestId} suppressHydrationWarning>
+            {greetingTitle(name, now, timeZone)}
+          </span>
+        )
       }
       subtitle={
         <span suppressHydrationWarning>
@@ -90,12 +100,17 @@ export interface DayGridProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chil
  */
 export function DayGrid({ main, aside, className, ...rest }: DayGridProps) {
   return (
-    <div className={cx('wv-day', className)} {...rest}>
-      <div className="wv-day__main">{main}</div>
-      <div className="wv-day__aside">{aside}</div>
-    </div>
+    <InDayGrid.Provider value={true}>
+      <div className={cx('wv-day', className)} {...rest}>
+        <div className="wv-day__main">{main}</div>
+        <div className="wv-day__aside">{aside}</div>
+      </div>
+    </InDayGrid.Provider>
   );
 }
+
+/** Dentro da grade do Seu dia, o corpo dos cartões rola com a barra fina (o cabeçalho do cartão fica parado). */
+const InDayGrid = createContext(false);
 
 /* ── Cartão de seção ──────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -104,9 +119,13 @@ export interface SectionCardProps extends Omit<HTMLAttributes<HTMLElement>, 'tit
   count?: ReactNode;
   /** Ação no canto do cabeçalho ("Ver todas"). */
   action?: ReactNode;
+  /** O corpo rola por dentro com a barra fina (automático dentro do `DayGrid`). Precisa de altura limitada pelo pai. */
+  scroll?: boolean;
 }
 
-export function SectionCard({ title, count, action, children, className, ...rest }: SectionCardProps) {
+export function SectionCard({ title, count, action, scroll, children, className, ...rest }: SectionCardProps) {
+  const inGrid = useContext(InDayGrid);
+  const scrolls = scroll ?? inGrid;
   return (
     <section className={cx('wv-card', className)} {...rest}>
       {title || action ? (
@@ -118,7 +137,7 @@ export function SectionCard({ title, count, action, children, className, ...rest
           {action}
         </div>
       ) : null}
-      {children}
+      {scrolls ? <ScrollArea className="wv-card__body">{children}</ScrollArea> : children}
     </section>
   );
 }

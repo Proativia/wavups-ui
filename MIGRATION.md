@@ -94,6 +94,11 @@ Componentes com API própria entram direto nas telas, com tarefa e revisão do P
   tarde e boa noite, e a data por extenso embaixo). A fila e os cartões do dia entram em
   `<DayGrid main={fila} aside={<>hoje, meta</>} />`: a direita fecha a mesma altura da esquerda e a fila rola por dentro.
   `greetingFor`, `greetingTitle`, `firstNameOf` e `dayLabel` servem a quem precisar da saudação fora do título.
+  Desde a 1.4.0: a grade tem altura limitada e os cartões dela rolam por dentro com a barra fina (`ScrollArea`); o
+  primeiro cartão da direita (Hoje) ocupa o que sobra e o último (Meta) fica do tamanho do conteúdo. `DayHeader` com
+  `name={undefined}` mostra o espaço do nome pulsando: passe o nome assim que tiver (nunca só "Bom dia").
+- **Rolagem (desde a 1.4.0)**: `ScrollArea` do pacote no lugar da barra nativa (menu lateral e cartões do Seu dia já
+  usam); `SectionCard scroll` faz o corpo de qualquer cartão rolar assim, se o pai limitar a altura.
 - **Select**: o `Select` do pacote no lugar do `Select` da Kumo, a começar pelos de etapa, responsável e funil.
   Dentro de um diálogo que prende o foco, passe `portalContainer` com o elemento do diálogo.
 - **Comemorações**: `const celebrate = useCelebrate()` nos momentos certos (negócio ganho, fatura paga, fila zerada,
@@ -128,7 +133,7 @@ A fonte fica aqui, em `packages/ui` (repositório privado). Cada versão é publ
 `.tgz`. O produto instala pelo link da release, com versão fixa:
 
 ```json
-"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.3.0/wavups-ui-1.3.0.tgz"
+"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.4.0/wavups-ui-1.4.0.tgz"
 ```
 
 Sem token, sem git na imagem do build e sem conta no npm: o `npm ci` do Cloud Build baixa o arquivo direto, e o
