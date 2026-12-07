@@ -163,3 +163,39 @@ describe('render no servidor', () => {
     );
   });
 });
+
+describe('barra lateral recolhível', () => {
+  const groups = [
+    { id: 'dia', items: [{ id: 'msgs', label: 'Mensagens', href: '/m', count: 4, testId: 'sidebar-item-messages', countTestId: 'sidebar-unread-messages' }] },
+    { id: 'pins', label: 'Fixados', items: [{ id: 'p1', label: 'Vendas B2B', href: '/p/1', pinColor: '#F59E0B' }] },
+  ];
+
+  it('aberta: botão de recolher, testids e contador com data-count', () => {
+    const html = renderToStaticMarkup(
+      <AppSidebar product="crm" account={{ name: 'Conta' }} groups={groups} currentId="msgs" onCollapsedChange={() => {}} homeHref="/" data-testid="account-sidebar" />,
+    );
+    expect(html).toContain('data-collapsible="true"');
+    expect(html).not.toContain('data-collapsed');
+    expect(html).toContain('data-testid="account-sidebar"');
+    expect(html).toContain('data-testid="sidebar-item-messages"');
+    expect(html).toContain('data-testid="sidebar-unread-messages"');
+    expect(html).toContain('data-count="4"');
+    expect(html).toContain('aria-label="Recolher o menu"');
+    expect(html).toContain('data-testid="sidebar-logo"');
+  });
+
+  it('recolhida: trilho com o nome de cada item na dica', () => {
+    const html = renderToStaticMarkup(<AppSidebar product="crm" account={{ name: 'Conta' }} groups={groups} collapsed onCollapsedChange={() => {}} />);
+    expect(html).toContain('data-collapsed="true"');
+    expect(html).toContain('title="Mensagens"');
+    expect(html).toContain('title="Vendas B2B"');
+    expect(html).toContain('aria-label="Expandir o menu"');
+  });
+
+  it('sem onCollapsedChange continua como antes (sem largura própria nem botão)', () => {
+    const html = renderToStaticMarkup(<AppSidebar product="crm" account={{ name: 'Conta' }} groups={groups} />);
+    expect(html).not.toContain('data-collapsible');
+    expect(html).not.toContain('sidebar-toggle');
+    expect(html).not.toContain('wv-sb-scrim');
+  });
+});

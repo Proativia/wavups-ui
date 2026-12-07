@@ -1,8 +1,16 @@
 'use client';
 
-import { CaretUpDown, MagnifyingGlass } from '@phosphor-icons/react';
-import { useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { Lockup, cx, type MarkVariant } from './brand';
+import { CaretUpDown, MagnifyingGlass, SidebarSimple } from '@phosphor-icons/react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type HTMLAttributes,
+  type ReactNode,
+} from 'react';
+import { Lockup, ProductMark, cx, type MarkVariant } from './brand';
 import { Avatar, Kbd } from './signals';
 
 /** Componente de link do produto (por exemplo, o Link do Next). Recebe href, className, children e aria-current. */
@@ -12,6 +20,10 @@ export interface LinkProps {
   children?: ReactNode;
   'aria-current'?: 'page';
   onClick?: () => void;
+  /** Nome do item quando a barra está recolhida (dica ao passar o mouse). */
+  title?: string;
+  'aria-label'?: string;
+  'data-testid'?: string;
 }
 export type LinkComponent = ComponentType<LinkProps>;
 
@@ -24,6 +36,10 @@ export interface NavItem {
   count?: number;
   /** Cor do marcador, para itens fixados (funis, caixas, contas). */
   pinColor?: string;
+  /** data-testid do link (testes e2e do produto). */
+  testId?: string;
+  /** data-testid do contador (recebe também data-count). */
+  countTestId?: string;
 }
 
 export interface NavGroup {
@@ -33,9 +49,11 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-export interface AppSidebarProps {
+export interface AppSidebarProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
   product: MarkVariant;
   account: { name: string; plan?: string; logoUrl?: string | null; onClick?: () => void };
+  /** Substitui o botão da conta (por exemplo, o gatilho do seletor de contas do produto). */
+  accountSlot?: ReactNode;
   /** Abre a busca global ("Buscar ou ir para"). */
   onSearch?: () => void;
   searchShortcut?: string;
@@ -44,18 +62,64 @@ export interface AppSidebarProps {
   currentId?: string;
   footer?: NavItem[];
   user?: { name: string; avatarUrl?: string | null; status?: string; presence?: 'online' | 'away' | 'offline' };
+  /** Substitui a linha da pessoa no rodapé (por exemplo, o menu do usuário do produto). */
+  userSlot?: ReactNode;
   /** Botão dos apps (trocar de produto), à direita da marca. */
   appSwitcher?: ReactNode;
+  /** Link da marca (a página inicial do produto). */
+  homeHref?: string;
   link?: LinkComponent;
   onNavigate?: (item: NavItem) => void;
+  /**
+   * Barra recolhida em trilho de ícones (só no desktop). Com `onCollapsedChange`, o rodapé ganha o botão
+   * "Recolher menu" e a barra assume a largura dela (248px aberta, 64px recolhida).
+   */
+  collapsed?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
+  /**
+   * Telas pequenas (até 767px): a barra vira uma gaveta por cima da página. O produto abre pelo botão de menu do
+   * cabeçalho; tocar fora, apertar Esc ou escolher um item fecha.
+   */
+  mobileOpen?: boolean;
+  onMobileOpenChange?: (open: boolean) => void;
   className?: string;
 }
 
 function DefaultLink({ href, className, children, onClick, ...rest }: LinkProps) {
   return (
-    <a href={href} className={className} onClick={onClick} aria-current={rest['aria-current']}>
+    <a
+      href={href}
+      className={className}
+      onClick={onClick}
+      aria-current={rest['aria-current']}
+      title={rest.title}
+      aria-label={rest['aria-label']}
+      data-testid={rest['data-testid']}
+    >
       {children}
     </a>
+  );
+}
+
+/** O contador do item: dá um pulo curto quando sobe (a primeira contagem não anima). */
+function NavCount({ count, testId }: { count: number; testId?: string }) {
+  const previous = useRef(count);
+  const [pops, setPops] = useState(0);
+  useEffect(() => {
+    if (count > previous.current) setPops((value) => value + 1);
+    previous.current = count;
+  }, [count]);
+  return (
+    <span
+      key={pops}
+      className="wv-sb__count"
+      data-pop={pops > 0 || undefined}
+      aria-label={`${count} pendentes`}
+      data-testid={testId}
+      data-count={count}
+    >
+      {count > 99 ? '99+' : count}
+    </span>
   );
 }
 
@@ -63,19 +127,28 @@ function DefaultLink({ href, className, children, onClick, ...rest }: LinkProps)
 export function AppSidebar({
   product,
   account,
+  accountSlot,
   onSearch,
   searchShortcut = 'Ctrl K',
   groups,
   currentId,
   footer,
   user,
+  userSlot,
   appSwitcher,
+  homeHref,
   link: Link = DefaultLink,
   onNavigate,
+  collapsed = false,
+  onCollapsedChange,
+  mobileOpen = false,
+  onMobileOpenChange,
   className,
+  ...rest
 }: AppSidebarProps) {
   const nav = useRef<HTMLElement>(null);
   const [hl, setHl] = useState<{ top: number; height: number } | null>(null);
+  const collapsible = !!onCollapsedChange;
 
   // O destaque desliza até o item ativo (no Mar calmo, a transição some pelo CSS)
   useLayoutEffect(() => {
@@ -89,7 +162,22 @@ export function AppSidebar({
     const ro = new ResizeObserver(place);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [currentId, groups]);
+  }, [currentId, groups, collapsed]);
+
+  // Gaveta aberta no celular: Esc fecha
+  useEffect(() => {
+    if (!mobileOpen || !onMobileOpenChange) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onMobileOpenChange(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileOpen, onMobileOpenChange]);
+
+  const navigate = (item: NavItem) => {
+    onNavigate?.(item);
+    if (mobileOpen) onMobileOpenChange?.(false);
+  };
 
   const renderItem = (item: NavItem) => {
     const current = item.id === currentId;
@@ -98,64 +186,103 @@ export function AppSidebar({
         key={item.id}
         href={item.href}
         className="wv-sb__item"
+        title={collapsed ? item.label : undefined}
         {...(current ? { 'aria-current': 'page' as const } : {})}
-        {...(onNavigate ? { onClick: () => onNavigate(item) } : {})}
+        {...(item.testId ? { 'data-testid': item.testId } : {})}
+        onClick={() => navigate(item)}
       >
         {item.pinColor ? <span className="wv-sb__pin" style={{ background: item.pinColor }} aria-hidden="true" /> : item.icon}
-        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>
-        {item.count ? (
-          <span className="wv-sb__count" aria-label={`${item.count} pendentes`}>
-            {item.count > 99 ? '99+' : item.count}
-          </span>
-        ) : null}
+        <span className="wv-sb__label">{item.label}</span>
+        {item.count ? <NavCount count={item.count} {...(item.countTestId ? { testId: item.countTestId } : {})} /> : null}
       </Link>
     );
   };
 
   return (
-    <aside className={cx('wv-sb', className)} aria-label="Menu principal">
-      <div className="wv-sb__head">
-        <Lockup product={product} />
-        {appSwitcher}
-      </div>
-      <button type="button" className="wv-sb__account" onClick={account.onClick}>
-        <span className="wv-sb__account-mark">{account.logoUrl ? <img src={account.logoUrl} alt="" /> : account.name.slice(0, 1).toUpperCase()}</span>
-        <span style={{ minWidth: 0 }}>
-          <span className="wv-sb__account-name">{account.name}</span>
-          {account.plan ? <span className="wv-sb__account-plan">{account.plan}</span> : null}
-        </span>
-        <CaretUpDown aria-hidden="true" />
-      </button>
-      {onSearch ? (
-        <button type="button" className="wv-sb__search" onClick={onSearch}>
-          <MagnifyingGlass aria-hidden="true" />
-          <span>Buscar ou ir para</span>
-          <Kbd>{searchShortcut}</Kbd>
-        </button>
+    <>
+      {onMobileOpenChange ? (
+        <div className="wv-sb-scrim" data-open={mobileOpen || undefined} onClick={() => onMobileOpenChange(false)} aria-hidden="true" />
       ) : null}
-      <nav ref={nav} className="wv-sb__nav">
-        {hl ? <span className="wv-sb__hl" style={{ transform: `translateY(${hl.top}px)`, height: hl.height }} aria-hidden="true" /> : null}
-        {groups.map((g) => (
-          <div key={g.id} role="group" aria-label={g.label}>
-            {g.label ? <div className="wv-sb__group">{g.label}</div> : null}
-            {g.items.map(renderItem)}
-          </div>
-        ))}
-      </nav>
-      {footer?.length || user ? (
-        <div className="wv-sb__foot">
-          {footer?.map(renderItem)}
-          {user ? (
-            <div className="wv-sb__user">
-              <Avatar name={user.name} src={user.avatarUrl ?? null} {...(user.presence ? { presence: user.presence } : {})} />
-              <span style={{ minWidth: 0 }}>
-                <span className="wv-sb__user-name">{user.name}</span>
-                {user.status ? <span className="wv-sb__user-status">{user.status}</span> : null}
-              </span>
-            </div>
-          ) : null}
+      <aside
+        className={cx('wv-sb', className)}
+        aria-label="Menu principal"
+        data-collapsible={collapsible || undefined}
+        data-collapsed={collapsed || undefined}
+        data-mobile-open={mobileOpen || undefined}
+        {...rest}
+      >
+        <div className="wv-sb__head">
+          {homeHref ? (
+            <Link href={homeHref} className="wv-sb__brand" aria-label="Página inicial" data-testid="sidebar-logo">
+              {collapsed ? <ProductMark product={product} size={26} /> : <Lockup product={product} />}
+            </Link>
+          ) : collapsed ? (
+            <ProductMark product={product} size={26} />
+          ) : (
+            <Lockup product={product} />
+          )}
+          {collapsed ? null : appSwitcher}
         </div>
-      ) : null}
-    </aside>
+        {accountSlot ?? (
+          <button type="button" className="wv-sb__account" onClick={account.onClick} title={collapsed ? account.name : undefined}>
+            <span className="wv-sb__account-mark">
+              {account.logoUrl ? <img src={account.logoUrl} alt="" /> : account.name.slice(0, 1).toUpperCase()}
+            </span>
+            <span className="wv-sb__account-text">
+              <span className="wv-sb__account-name">{account.name}</span>
+              {account.plan ? <span className="wv-sb__account-plan">{account.plan}</span> : null}
+            </span>
+            <CaretUpDown aria-hidden="true" />
+          </button>
+        )}
+        {onSearch ? (
+          <button type="button" className="wv-sb__search" onClick={onSearch} title={collapsed ? 'Buscar ou ir para' : undefined} aria-label="Buscar ou ir para">
+            <MagnifyingGlass aria-hidden="true" />
+            <span className="wv-sb__label">Buscar ou ir para</span>
+            <span className="wv-sb__kbd">
+              <Kbd>{searchShortcut}</Kbd>
+            </span>
+          </button>
+        ) : null}
+        <nav ref={nav} className="wv-sb__nav">
+          {hl ? <span className="wv-sb__hl" style={{ transform: `translateY(${hl.top}px)`, height: hl.height }} aria-hidden="true" /> : null}
+          {groups.map((g) => (
+            <div key={g.id} role="group" aria-label={g.label} className="wv-sb__groupbox">
+              {g.label ? <div className="wv-sb__group">{g.label}</div> : null}
+              {g.items.map(renderItem)}
+            </div>
+          ))}
+        </nav>
+        {footer?.length || user || userSlot || collapsible ? (
+          <div className="wv-sb__foot">
+            {footer?.map(renderItem)}
+            {userSlot ??
+              (user ? (
+                <div className="wv-sb__user" title={collapsed ? user.name : undefined}>
+                  <Avatar name={user.name} src={user.avatarUrl ?? null} {...(user.presence ? { presence: user.presence } : {})} />
+                  <span className="wv-sb__user-text">
+                    <span className="wv-sb__user-name">{user.name}</span>
+                    {user.status ? <span className="wv-sb__user-status">{user.status}</span> : null}
+                  </span>
+                </div>
+              ) : null)}
+            {collapsible ? (
+              <button
+                type="button"
+                className="wv-sb__item wv-sb__toggle"
+                onClick={() => onCollapsedChange?.(!collapsed)}
+                aria-label={collapsed ? 'Expandir o menu' : 'Recolher o menu'}
+                aria-expanded={!collapsed}
+                title={collapsed ? 'Expandir o menu' : undefined}
+                data-testid="sidebar-toggle"
+              >
+                <SidebarSimple aria-hidden="true" />
+                <span className="wv-sb__label">Recolher menu</span>
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </aside>
+    </>
   );
 }

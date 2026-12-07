@@ -61,7 +61,7 @@ grava um "Seu dia" completo montado com os componentes.
 ## Instalar num produto
 
 ```json
-"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.1.0/wavups-ui-1.1.0.tgz"
+"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.2.0/wavups-ui-1.2.0.tgz"
 ```
 
 As versões estão nas [releases](https://github.com/Proativia/wavups-ui/releases). Este repositório público é um

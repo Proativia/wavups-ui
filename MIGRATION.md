@@ -79,6 +79,9 @@ Componentes com API própria entram direto nas telas, com tarefa e revisão do P
   "[Ecossistema] Seu dia e menu organizado".
 - **Barra lateral**: `AppSidebar` no lugar do menu atual. Passe o `Link` do Next em `link` e os contadores só onde há
   ação esperando (conversas, tarefas atrasadas, faturas vencidas). Zero não aparece.
+  Desde a 1.2.0: `collapsed` + `onCollapsedChange` (trilho de ícones no desktop, 248/64px), `mobileOpen` +
+  `onMobileOpenChange` (gaveta até 767px; o botão de menu fica no cabeçalho do produto), `homeHref`, `accountSlot` e
+  `userSlot` (seletor de contas e menu do usuário do produto), `testId`/`countTestId` por item e o contador que pula quando sobe.
 - **Select**: o `Select` do pacote no lugar do `Select` da Kumo, a começar pelos de etapa, responsável e funil.
   Dentro de um diálogo que prende o foco, passe `portalContainer` com o elemento do diálogo.
 - **Comemorações**: `const celebrate = useCelebrate()` nos momentos certos (negócio ganho, fatura paga, fila zerada,
@@ -113,7 +116,7 @@ A fonte fica aqui, em `packages/ui` (repositório privado). Cada versão é publ
 `.tgz`. O produto instala pelo link da release, com versão fixa:
 
 ```json
-"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.1.0/wavups-ui-1.1.0.tgz"
+"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.2.0/wavups-ui-1.2.0.tgz"
 ```
 
 Sem token, sem git na imagem do build e sem conta no npm: o `npm ci` do Cloud Build baixa o arquivo direto, e o
