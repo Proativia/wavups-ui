@@ -1,6 +1,6 @@
 {
   "name": "@wavups/ui",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "private": true,
   "description": "Design system das plataformas WavUps no estilo Carta náutica: tokens, ponte para a Kumo e componentes de experiência (maré, régua de sondagem, linha do dia, comemorações).",
   "type": "module",

@@ -102,6 +102,23 @@ export const PRODUCT_THEMES = {
     "paper": "#EFFAF5",
     "mist": "#DDF5EA",
     "strong": "#D1FAE5"
+  },
+  "partners": {
+    "id": "partners",
+    "name": "WavUps Partners",
+    "shortName": "Partners",
+    "color": "#F59E0B",
+    "ink": "#B45309",
+    "hover": "#92400E",
+    "light": "#FCD34D",
+    "logoGradient": [
+      "#FCD34D",
+      "#F59E0B",
+      "#B45309"
+    ],
+    "paper": "#FFFAEB",
+    "mist": "#FEF3C7",
+    "strong": "#FDE68A"
   }
 } as const;
 

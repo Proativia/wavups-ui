@@ -26,7 +26,7 @@ precisa de `@source` para o pacote:
 @import "tailwindcss";
 @import "@cloudflare/kumo/styles";
 @import "@wavups/ui/css/index.css";
-@import "@wavups/ui/css/products/crm.css";   /* mail.css, finance.css, coworking.css */
+@import "@wavups/ui/css/products/crm.css";   /* mail.css, finance.css, coworking.css, partners.css */
 ```
 
 Depois **apague do globals.css** o que a ponte passa a fazer:
@@ -133,7 +133,7 @@ A fonte fica aqui, em `packages/ui` (repositório privado). Cada versão é publ
 `.tgz`. O produto instala pelo link da release, com versão fixa:
 
 ```json
-"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.4.1/wavups-ui-1.4.1.tgz"
+"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.5.0/wavups-ui-1.5.0.tgz"
 ```
 
 Sem token, sem git na imagem do build e sem conta no npm: o `npm ci` do Cloud Build baixa o arquivo direto, e o

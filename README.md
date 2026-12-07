@@ -16,7 +16,7 @@ A prévia aprovada está no artifact da análise de experiência (`analises/esti
 | Camada | Import | Para quê |
 |---|---|---|
 | Tokens | `@wavups/ui/css/tokens.css` | Papel, tintas, linhas, raios e estados do mar (`--wv-*`) |
-| Corrente do produto | `@wavups/ui/css/products/<crm\|mail\|finance\|coworking>.css` | `--wv-c`, `--wv-ci`, `--wv-ch`, `--wv-cl`, `--wv-c-paper/mist/strong` |
+| Corrente do produto | `@wavups/ui/css/products/<crm\|mail\|finance\|coworking\|partners>.css` | `--wv-c`, `--wv-ci`, `--wv-ch`, `--wv-cl`, `--wv-c-paper/mist/strong` |
 | Ponte da Kumo | `@wavups/ui/css/kumo-bridge.css` | Veste **todos** os componentes Kumo com a Carta náutica, sem mudar código |
 | Componentes | `@wavups/ui/css/components.css` + `@wavups/ui` | Os componentes de experiência (abaixo) |
 | Porta da Kumo | `@wavups/ui/kumo` | Reexporta a Kumo; é por onde ela vai sendo substituída aos poucos |
@@ -61,7 +61,7 @@ grava um "Seu dia" completo montado com os componentes.
 ## Instalar num produto
 
 ```json
-"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.4.1/wavups-ui-1.4.1.tgz"
+"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.5.0/wavups-ui-1.5.0.tgz"
 ```
 
 As versões estão nas [releases](https://github.com/Proativia/wavups-ui/releases). Este repositório público é um

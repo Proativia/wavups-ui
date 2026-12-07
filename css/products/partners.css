@@ -1,0 +1,12 @@
+/* WavUps Partners: a corrente do produto. Gerado por scripts/build-ui.mjs a partir de tokens/brand.json. Não edite à mão. */
+:root,
+[data-wv-product='partners'] {
+  --wv-product: partners;
+  --wv-c: #F59E0B;
+  --wv-ci: #B45309;
+  --wv-ch: #92400E;
+  --wv-cl: #FCD34D;
+  --wv-c-paper: #FFFAEB;
+  --wv-c-mist: #FEF3C7;
+  --wv-c-strong: #FDE68A;
+}
