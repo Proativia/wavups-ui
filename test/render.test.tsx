@@ -257,3 +257,12 @@ describe('ajustes da 1.4.0', () => {
     expect(html).toContain('wv-ph__name-loading');
   });
 });
+
+describe('rolagem encadeada (1.4.1)', () => {
+  it('a área de rolagem não prende a roda do mouse: no fim, a página continua rolando', () => {
+    const css = readFileSync(new URL('../css/components.css', import.meta.url), 'utf8');
+    const rule = css.match(/\.wv-scroll__viewport \{[^}]*\}/)?.[0] ?? '';
+    expect(rule).toContain('overscroll-behavior: auto');
+    expect(rule).not.toContain('contain');
+  });
+});

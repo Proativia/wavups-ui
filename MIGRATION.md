@@ -133,7 +133,7 @@ A fonte fica aqui, em `packages/ui` (repositório privado). Cada versão é publ
 `.tgz`. O produto instala pelo link da release, com versão fixa:
 
 ```json
-"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.4.0/wavups-ui-1.4.0.tgz"
+"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.4.1/wavups-ui-1.4.1.tgz"
 ```
 
 Sem token, sem git na imagem do build e sem conta no npm: o `npm ci` do Cloud Build baixa o arquivo direto, e o
