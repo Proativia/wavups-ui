@@ -5,6 +5,7 @@ import { DEFAULT_PREFS, parsePrefs, shouldCelebrate, showsWave } from '../src/li
 import { formatWait, hourBars, rulerModel, seaState, waitLevel } from '../src/lib/sea';
 import { contourPaths, wavePath } from '../src/lib/shapes';
 import { initials, matches, norm, typeahead } from '../src/lib/text';
+import { dayLabel, firstNameOf, greetingFor, greetingTitle } from '../src/lib/greeting';
 import { NOTIFICATION_SOUND, SOUND_IDS, SOUND_LENGTH, SOUND_TRIM, SOUNDS, playSound, soundForNotification, startRingtone } from '../src/lib/sounds';
 
 describe('estado do mar', () => {
@@ -166,5 +167,29 @@ describe('sons do mar', () => {
     expect(() => playSound('message')).not.toThrow();
     const stop = startRingtone();
     expect(() => stop()).not.toThrow();
+  });
+});
+
+describe('saudação do Seu dia', () => {
+  // Horários em Brasília (UTC-3)
+  const at = (hh: number, mm = 0) => new Date(Date.UTC(2026, 11, 7, hh + 3, mm));
+  it('madrugada até 4h59, dia até 11h59, tarde até 17h59, noite depois', () => {
+    expect(greetingFor(at(0))).toBe('Boa madrugada');
+    expect(greetingFor(at(4, 59))).toBe('Boa madrugada');
+    expect(greetingFor(at(5))).toBe('Bom dia');
+    expect(greetingFor(at(11, 59))).toBe('Bom dia');
+    expect(greetingFor(at(12))).toBe('Boa tarde');
+    expect(greetingFor(at(17, 59))).toBe('Boa tarde');
+    expect(greetingFor(at(18))).toBe('Boa noite');
+    expect(greetingFor(at(20, 59))).toBe('Boa noite');
+  });
+  it('primeiro nome e título', () => {
+    expect(firstNameOf('  João Pedro Souza ')).toBe('João');
+    expect(firstNameOf(null)).toBe('');
+    expect(greetingTitle('Ana Lima', at(9))).toBe('Bom dia, Ana');
+    expect(greetingTitle('', at(9))).toBe('Bom dia');
+  });
+  it('data por extenso com inicial maiúscula', () => {
+    expect(dayLabel(at(9))).toBe('Segunda-feira, 7 de dezembro');
   });
 });

@@ -51,20 +51,26 @@ export interface NavGroup {
 
 export interface AppSidebarProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
   product: MarkVariant;
-  account: { name: string; plan?: string; logoUrl?: string | null; onClick?: () => void };
-  /** Substitui o botão da conta (por exemplo, o gatilho do seletor de contas do produto). */
+  /**
+   * @deprecated Padrão desde a 1.3.0: a conta e a troca de conta ficam no cabeçalho do produto, não no menu.
+   * Sem `account` e sem `accountSlot`, a barra não mostra a linha da conta.
+   */
+  account?: { name: string; plan?: string; logoUrl?: string | null; onClick?: () => void };
+  /** @deprecated Ver `account`. Substitui o botão da conta (por exemplo, o gatilho do seletor de contas do produto). */
   accountSlot?: ReactNode;
-  /** Abre a busca global ("Buscar ou ir para"). */
+  /** @deprecated Padrão desde a 1.3.0: a busca fica no cabeçalho (`HeaderSearch`), nunca no menu. */
   onSearch?: () => void;
   searchShortcut?: string;
   groups: NavGroup[];
   /** id do item ativo. */
   currentId?: string;
+  /** Rodapé: Configurações e, logo abaixo, Ajuda (padrão de todos os produtos). */
   footer?: NavItem[];
+  /** @deprecated Padrão desde a 1.3.0: a pessoa (avatar e menu) fica no cabeçalho do produto, não no menu. */
   user?: { name: string; avatarUrl?: string | null; status?: string; presence?: 'online' | 'away' | 'offline' };
-  /** Substitui a linha da pessoa no rodapé (por exemplo, o menu do usuário do produto). */
+  /** @deprecated Ver `user`. Substitui a linha da pessoa no rodapé. */
   userSlot?: ReactNode;
-  /** Botão dos apps (trocar de produto), à direita da marca. */
+  /** Botão dos apps (trocar de produto), à direita da marca; com a barra recolhida, logo abaixo dela. */
   appSwitcher?: ReactNode;
   /** Link da marca (a página inicial do produto). */
   homeHref?: string;
@@ -123,7 +129,10 @@ function NavCount({ count, testId }: { count: number; testId?: string }) {
   );
 }
 
-/** A barra lateral organizada: conta, busca, o essencial do dia, grupos, fixados e o rodapé com a pessoa. */
+/**
+ * A barra lateral organizada: a marca com os apps, o essencial do dia, grupos, fixados e o rodapé (Configurações,
+ * Ajuda e Recolher menu). Conta, busca e a pessoa ficam no cabeçalho do produto (padrão desde a 1.3.0).
+ */
 export function AppSidebar({
   product,
   account,
@@ -221,9 +230,9 @@ export function AppSidebar({
           ) : (
             <Lockup product={product} />
           )}
-          {collapsed ? null : appSwitcher}
+          {appSwitcher ? <span className="wv-sb__apps">{appSwitcher}</span> : null}
         </div>
-        {accountSlot ?? (
+        {accountSlot ?? (account ? (
           <button type="button" className="wv-sb__account" onClick={account.onClick} title={collapsed ? account.name : undefined}>
             <span className="wv-sb__account-mark">
               {account.logoUrl ? <img src={account.logoUrl} alt="" /> : account.name.slice(0, 1).toUpperCase()}
@@ -234,7 +243,7 @@ export function AppSidebar({
             </span>
             <CaretUpDown aria-hidden="true" />
           </button>
-        )}
+        ) : null)}
         {onSearch ? (
           <button type="button" className="wv-sb__search" onClick={onSearch} title={collapsed ? 'Buscar ou ir para' : undefined} aria-label="Buscar ou ir para">
             <MagnifyingGlass aria-hidden="true" />

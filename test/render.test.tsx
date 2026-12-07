@@ -3,6 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
   AppSidebar,
+  DayGrid,
+  DayHeader,
+  HeaderSearch,
   DayTimeline,
   EmptyState,
   FigureRow,
@@ -197,5 +200,42 @@ describe('barra lateral recolhível', () => {
     expect(html).not.toContain('data-collapsible');
     expect(html).not.toContain('sidebar-toggle');
     expect(html).not.toContain('wv-sb-scrim');
+  });
+});
+
+describe('padrão da casca (1.3.0)', () => {
+  const groups = [{ id: 'dia', items: [{ id: 'dia', label: 'Seu dia', href: '/' }] }];
+
+  it('sem conta, sem busca e sem pessoa: só a marca, os apps, o menu e o rodapé', () => {
+    const html = renderToStaticMarkup(
+      <AppSidebar product="mail" groups={groups} appSwitcher={<button data-testid="apps">apps</button>} footer={[{ id: 'settings', label: 'Configurações', href: '/s' }, { id: 'help', label: 'Ajuda', href: '/h' }]} />,
+    );
+    expect(html).not.toContain('wv-sb__account');
+    expect(html).not.toContain('wv-sb__search');
+    expect(html).not.toContain('wv-sb__user');
+    expect(html).toContain('data-testid="apps"');
+    expect(html.indexOf('Configurações')).toBeLessThan(html.indexOf('Ajuda'));
+  });
+
+  it('recolhida: os apps continuam ao lado da marca', () => {
+    const html = renderToStaticMarkup(<AppSidebar product="crm" groups={groups} collapsed onCollapsedChange={() => {}} appSwitcher={<button data-testid="apps">apps</button>} />);
+    expect(html).toContain('data-testid="apps"');
+  });
+
+  it('DayHeader: saudação com o primeiro nome e a data', () => {
+    const html = renderToStaticMarkup(<DayHeader name="João Pedro Souza" detail="Espaço VIP" />);
+    expect(html).toMatch(/(Boa madrugada|Bom dia|Boa tarde|Boa noite), João</);
+    expect(html).toContain('data-testid="day-greeting"');
+    expect(html).toContain(' · Espaço VIP');
+  });
+
+  it('DayGrid e HeaderSearch', () => {
+    const grid = renderToStaticMarkup(<DayGrid main={<section>fila</section>} aside={<section>hoje</section>} data-testid="grid" />);
+    expect(grid).toContain('class="wv-day"');
+    expect(grid).toContain('wv-day__main');
+    expect(grid).toContain('wv-day__aside');
+    const search = renderToStaticMarkup(<HeaderSearch placeholder="Buscar e-mails" onOpen={() => {}} data-testid="header-search" />);
+    expect(search).toContain('Buscar e-mails');
+    expect(search).toContain('data-testid="header-search"');
   });
 });

@@ -82,6 +82,18 @@ Componentes com API própria entram direto nas telas, com tarefa e revisão do P
   Desde a 1.2.0: `collapsed` + `onCollapsedChange` (trilho de ícones no desktop, 248/64px), `mobileOpen` +
   `onMobileOpenChange` (gaveta até 767px; o botão de menu fica no cabeçalho do produto), `homeHref`, `accountSlot` e
   `userSlot` (seletor de contas e menu do usuário do produto), `testId`/`countTestId` por item e o contador que pula quando sobe.
+- **Padrão da casca (desde a 1.3.0, igual em todos os produtos)**:
+  - Menu lateral: a marca com o menu de apps ao lado (também com o menu recolhido), o menu e, no rodapé,
+    Configurações, Ajuda (logo abaixo) e Recolher menu. Sem conta, sem busca e sem a pessoa: não passe `account`,
+    `accountSlot`, `onSearch`, `user` nem `userSlot` (ficaram obsoletos).
+  - Cabeçalho: à esquerda, o botão do menu no celular e a conta com a troca de conta; no centro, a busca
+    (`HeaderSearch`, se o produto tem busca); à direita, as ações do produto e, por último, a pessoa (avatar com o menu).
+    Ajuda e apps não ficam no cabeçalho; ações de criar (como "Escrever") ficam na tela, não no cabeçalho.
+  - O item da página inicial se chama sempre "Seu dia".
+- **Seu dia (desde a 1.3.0)**: o título é sempre `DayHeader` ("Bom dia, João", com boa madrugada, bom dia, boa
+  tarde e boa noite, e a data por extenso embaixo). A fila e os cartões do dia entram em
+  `<DayGrid main={fila} aside={<>hoje, meta</>} />`: a direita fecha a mesma altura da esquerda e a fila rola por dentro.
+  `greetingFor`, `greetingTitle`, `firstNameOf` e `dayLabel` servem a quem precisar da saudação fora do título.
 - **Select**: o `Select` do pacote no lugar do `Select` da Kumo, a começar pelos de etapa, responsável e funil.
   Dentro de um diálogo que prende o foco, passe `portalContainer` com o elemento do diálogo.
 - **Comemorações**: `const celebrate = useCelebrate()` nos momentos certos (negócio ganho, fatura paga, fila zerada,
@@ -116,7 +128,7 @@ A fonte fica aqui, em `packages/ui` (repositório privado). Cada versão é publ
 `.tgz`. O produto instala pelo link da release, com versão fixa:
 
 ```json
-"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.2.0/wavups-ui-1.2.0.tgz"
+"@wavups/ui": "https://github.com/Proativia/wavups-ui/releases/download/v1.3.0/wavups-ui-1.3.0.tgz"
 ```
 
 Sem token, sem git na imagem do build e sem conta no npm: o `npm ci` do Cloud Build baixa o arquivo direto, e o

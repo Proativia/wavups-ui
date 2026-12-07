@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { dayLabel, greetingTitle } from '../lib/greeting';
 import { formatWait, hourBars, rulerModel, seaState, waitLevel, type SeaState } from '../lib/sea';
 import { contourPaths } from '../lib/shapes';
 import { cx } from './brand';
@@ -26,6 +27,73 @@ export function PageHeader({ title, subtitle, actions, className }: PageHeaderPr
       </div>
       {actions ? <div className="wv-ph__actions">{actions}</div> : null}
     </header>
+  );
+}
+
+/* ── Cabeçalho do Seu dia ──────────────────────────────────────────────────────────────────────────────────── */
+
+export interface DayHeaderProps {
+  /** Nome da pessoa (usa só o primeiro): "Bom dia, João". */
+  name?: string | null;
+  /** Fuso da saudação e da data (padrão: America/Sao_Paulo). */
+  timeZone?: string;
+  /** Complemento depois da data ("Espaço VIP"): "Segunda-feira, 7 de dezembro · Espaço VIP". */
+  detail?: ReactNode;
+  actions?: ReactNode;
+  className?: string;
+  /** data-testid do título (padrão: day-greeting). */
+  titleTestId?: string;
+}
+
+/**
+ * O título do Seu dia, igual em todos os produtos: "Bom dia, João" (boa madrugada, bom dia, boa tarde, boa noite) e a data
+ * por extenso embaixo. A saudação é calculada uma vez na montagem e acompanha a hora a cada minuto.
+ */
+export function DayHeader({ name, timeZone, detail, actions, className, titleTestId = 'day-greeting' }: DayHeaderProps) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const date = dayLabel(now, timeZone);
+  return (
+    <PageHeader
+      title={
+        <span data-testid={titleTestId} suppressHydrationWarning>
+          {greetingTitle(name, now, timeZone)}
+        </span>
+      }
+      subtitle={
+        <span suppressHydrationWarning>
+          {date}
+          {detail ? <> · {detail}</> : null}
+        </span>
+      }
+      {...(actions ? { actions } : {})}
+      {...(className ? { className } : {})}
+    />
+  );
+}
+
+/* ── Grade do Seu dia ─────────────────────────────────────────────────────────────────────────────────────── */
+
+export interface DayGridProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+  /** O cartão da esquerda (a fila: quem espera, o que vence). Ocupa a altura da coluna da direita e rola por dentro. */
+  main: ReactNode;
+  /** Os cartões da direita (hoje, meta do mês), empilhados e esticados para fechar a mesma altura da esquerda. */
+  aside: ReactNode;
+}
+
+/**
+ * Fila à esquerda e os cartões do dia à direita, com a mesma altura dos dois lados (sem sobra em branco embaixo).
+ * Até 1023px vira uma coluna só, com a fila primeiro.
+ */
+export function DayGrid({ main, aside, className, ...rest }: DayGridProps) {
+  return (
+    <div className={cx('wv-day', className)} {...rest}>
+      <div className="wv-day__main">{main}</div>
+      <div className="wv-day__aside">{aside}</div>
+    </div>
   );
 }
 
