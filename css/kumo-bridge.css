@@ -29,7 +29,9 @@
   --color-kumo-fill-hover: #e1e9f2;
   --color-kumo-tint: color-mix(in srgb, var(--wv-c) 7%, var(--wv-surface));
   --color-kumo-interact: color-mix(in srgb, var(--wv-c) 9%, var(--wv-surface));
-  --color-kumo-overlay: rgba(11, 31, 58, 0.4);
+  /* Na Kumo o "overlay" é a superfície clara dos popups e o realce do item (combobox, autocomplete, dropdown, command
+     palette, date range picker), não o fundo escuro dos modais: escuro, os popups ficavam ilegíveis (1.5.1) */
+  --color-kumo-overlay: var(--wv-paper);
   --color-kumo-contrast: var(--wv-ink);
 
   /* Traço da carta: contornos mais firmes que o Kumo padrão */
