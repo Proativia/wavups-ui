@@ -203,6 +203,67 @@ describe('barra lateral recolhível', () => {
   });
 });
 
+describe('item com sub-lista (1.5.2)', () => {
+  const pipelines = {
+    id: 'pipelines',
+    label: 'Pipelines',
+    href: '/pipelines',
+    testId: 'sidebar-item-pipelines',
+    subTestId: 'sidebar-sub-pipelines',
+    allTestId: 'sidebar-sub-all-pipelines',
+    emptyLabel: 'Nenhum pipeline ainda',
+    children: [
+      { id: 'pin:1', label: 'Vendas', href: '/pipelines/1', pinColor: '#F59E0B', testId: 'sidebar-pin-1' },
+      { id: 'pin:2', label: 'Pós-venda', href: '/pipelines/2', pinColor: '#0EA5E9' },
+    ],
+  };
+  const groups = [{ id: 'vendas', label: 'Vendas', items: [pipelines] }];
+
+  it('fechado: botão com aria-expanded, sub-lista inerte e "Todos" no fim', () => {
+    const html = renderToStaticMarkup(<AppSidebar product="crm" groups={groups} currentId="leads" />);
+    expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*data-testid="sidebar-item-pipelines"/);
+    expect(html).toContain('data-testid="sidebar-sub-pipelines"');
+    expect(html).toContain('inert=""');
+    expect(html).toContain('data-testid="sidebar-pin-1"');
+    expect(html).toMatch(/data-testid="sidebar-sub-all-pipelines"[^>]*>.*Todos/);
+    expect(html.indexOf('Pós-venda')).toBeLessThan(html.indexOf('Todos'));
+  });
+
+  it('abre sozinho quando um sub-item está ativo e o destaque vai para ele', () => {
+    const html = renderToStaticMarkup(<AppSidebar product="crm" groups={groups} currentId="pin:1" />);
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).not.toContain('inert');
+    const link = html.match(/<a[^>]*href="\/pipelines\/1"[^>]*>/)?.[0] ?? '';
+    expect(link).toContain('aria-current="page"');
+    expect(html).not.toContain('data-sb-current');
+  });
+
+  it('na lista ("Todos") também abre e marca o "Todos"', () => {
+    const html = renderToStaticMarkup(<AppSidebar product="crm" groups={groups} currentId="pipelines" />);
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toMatch(/aria-current="page"[^>]*data-testid="sidebar-sub-all-pipelines"/);
+  });
+
+  it('fechado com o item ativo dentro: o destaque fica no pai', () => {
+    const html = renderToStaticMarkup(<AppSidebar product="crm" groups={[{ id: 'v', items: [{ ...pipelines, defaultOpen: false }] }]} currentId="pin:1" />);
+    expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*data-sb-current=""/);
+  });
+
+  it('sem sub-itens mostra o texto de vazio', () => {
+    const html = renderToStaticMarkup(<AppSidebar product="crm" groups={[{ id: 'v', items: [{ ...pipelines, children: [] }] }]} />);
+    expect(html).toContain('Nenhum pipeline ainda');
+  });
+
+  it('recolhida: volta a ser o link da lista', () => {
+    const html = renderToStaticMarkup(<AppSidebar product="crm" groups={groups} collapsed onCollapsedChange={() => {}} />);
+    expect(html).not.toMatch(/<button[^>]*data-testid="sidebar-item-pipelines"/);
+    const link = html.match(/<a[^>]*href="\/pipelines"[^>]*>/)?.[0] ?? '';
+    expect(link).toContain('title="Pipelines"');
+    expect(link).toContain('data-testid="sidebar-item-pipelines"');
+    expect(html).not.toContain('sidebar-sub-pipelines');
+  });
+});
+
 describe('padrão da casca (1.3.0)', () => {
   const groups = [{ id: 'dia', items: [{ id: 'dia', label: 'Seu dia', href: '/' }] }];
 

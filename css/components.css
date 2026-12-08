@@ -212,6 +212,21 @@
 .wv-sb__toggle svg { color: var(--wv-ink-muted); }
 .wv-sb__groupbox + .wv-sb__groupbox { margin-top: 2px; }
 .wv-sb__apps { display: inline-flex; flex: none; }
+/* Item com sub-lista (funis, projetos): abre e fecha deslizando; termina com "Todos" */
+.wv-sb__expand { display: flex; flex-direction: column; gap: 1px; }
+.wv-sb__item .wv-sb__caret { width: 14px; height: 14px; transition: transform 0.24s var(--wv-ease); }
+.wv-sb__expand[data-open] > .wv-sb__parent { color: var(--wv-ink); font-weight: 500; }
+.wv-sb__expand[data-open] > .wv-sb__parent .wv-sb__caret { transform: rotate(180deg); color: var(--wv-ink); }
+.wv-sb__sub { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.24s var(--wv-ease); }
+.wv-sb__expand[data-open] > .wv-sb__sub { grid-template-rows: 1fr; }
+.wv-sb__sub-inner { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 1px; margin-left: 19px; padding-left: 7px; border-left: 1px solid var(--wv-line); }
+.wv-sb__expand[data-open] > .wv-sb__sub .wv-sb__sub-inner { border-left-color: color-mix(in srgb, var(--wv-ci) 45%, var(--wv-line)); }
+.wv-sb__subitem { min-height: 30px; gap: 8px; padding: 0 8px; font-size: 13px; }
+.wv-sb__subitem .wv-sb__pin { margin: 0 1px; }
+.wv-sb__all { color: var(--wv-ink-muted); }
+.wv-sb__sub-empty { padding: 6px 8px; font-size: 13px; color: var(--wv-ink-muted); }
+.wv-sb[data-collapsed] .wv-sb__caret { display: none; }
+.wv-sb[data-collapsed][data-mobile-open] .wv-sb__caret { display: inline-block; }
 
 /* Barra recolhível: 248px aberta, trilho de 64px recolhida (só no desktop) */
 .wv-sb[data-collapsible] { width: 248px; flex: none; transition: width 0.24s var(--wv-ease); overflow: hidden; }
@@ -258,20 +273,25 @@
 @keyframes wv-shimmer { to { background-position: -300% 0; } }
 
 /* ── Avisos (sonner) ────────────────────────────────────────────────────────────────────────────────────── */
-.wv-toast { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; width: var(--width, 360px); padding: 15px 14px 13px; border-radius: 10px; background: var(--wv-toast); color: #fff; font-family: var(--wv-font); box-shadow: 0 24px 44px -20px rgba(0, 0, 0, 0.55); }
-.wv-toast::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: radial-gradient(circle at 10px 8px, transparent 7px, var(--wv-c) 8px) 0 0 / 20px 100% repeat-x; }
-.wv-toast[data-type='error']::before { background: radial-gradient(circle at 10px 8px, transparent 7px, #ef4444 8px) 0 0 / 20px 100% repeat-x; }
-.wv-toast [data-icon] { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--wv-c); color: #fff; margin: 0; }
-.wv-toast[data-type='error'] [data-icon] { background: #ef4444; }
-.wv-toast [data-icon] svg { width: 14px; height: 14px; }
-.wv-toast [data-content] { grid-column: 2; min-width: 0; }
-.wv-toast__title { font-weight: 600; font-size: 14px; }
-.wv-toast__description { margin-top: 2px; color: #b8c6db; font-size: 13px; }
-.wv-toast__action, .wv-toast__cancel { grid-column: 2; justify-self: start; border: 0; min-height: 30px; padding: 0 12px; border-radius: 9999px; background: rgba(255, 255, 255, 0.1); color: #fff; font: 500 13px var(--wv-font); cursor: pointer; margin-top: 6px; }
-.wv-toast__cancel { grid-row: 3; }
-.wv-toast__action:hover, .wv-toast__cancel:hover { background: rgba(255, 255, 255, 0.2); }
-.wv-toast__close { position: absolute; right: 8px; top: 10px; left: auto; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: #b8c6db; cursor: pointer; transform: none; }
-.wv-toast__close:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+/* 1.5.2: claro e minimalista (cartão branco, contorno fino, ícone pequeno na cor do produto e um filete à esquerda);
+   saiu o azul-marinho e a borda de ondas no topo, que quebrava em alguns tamanhos. */
+.wv-toast { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 10px; align-items: start; width: var(--width, 360px); padding: 12px 40px 12px 15px; border-radius: 12px; background: var(--wv-surface); color: var(--wv-ink); font-family: var(--wv-font); box-shadow: 0 0 0 1px var(--wv-line), 0 14px 32px -18px rgba(11, 31, 58, 0.35); }
+.wv-toast::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--wv-c); }
+.wv-toast[data-type='error']::before { background: #ef4444; }
+.wv-toast[data-type='warning']::before { background: #f59e0b; }
+.wv-toast [data-icon] { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--wv-c-mist); color: var(--wv-ci); margin: 0; }
+.wv-toast[data-type='error'] [data-icon] { background: #fee2e2; color: #dc2626; }
+.wv-toast[data-type='warning'] [data-icon] { background: #fef3c7; color: #b45309; }
+.wv-toast [data-icon] svg { width: 13px; height: 13px; }
+.wv-toast [data-content] { grid-column: 2; min-width: 0; padding-top: 1px; }
+.wv-toast__title { font-weight: 600; font-size: 14px; line-height: 20px; color: var(--wv-ink); }
+.wv-toast__description { margin-top: 1px; color: var(--wv-ink-muted); font-size: 13px; line-height: 18px; }
+.wv-toast__action, .wv-toast__cancel { grid-column: 2; justify-self: start; border: 0; min-height: 28px; padding: 0 12px; border-radius: 9999px; background: var(--wv-ci); color: #fff; font: 500 13px var(--wv-font); cursor: pointer; margin-top: 8px; }
+.wv-toast__cancel { grid-row: 3; background: transparent; color: var(--wv-ink-soft); box-shadow: inset 0 0 0 1px var(--wv-line-strong); }
+.wv-toast__action:hover { background: var(--wv-ch); }
+.wv-toast__cancel:hover { background: var(--wv-recessed, rgba(11, 31, 58, 0.05)); }
+.wv-toast__close { position: absolute; right: 8px; top: 9px; left: auto; width: 26px; height: 26px; border: 0; border-radius: 50%; background: transparent; color: var(--wv-ink-muted); cursor: pointer; transform: none; }
+.wv-toast__close:hover { background: rgba(11, 31, 58, 0.06); color: var(--wv-ink); }
 
 /* ── Comemoração ────────────────────────────────────────────────────────────────────────────────────────── */
 .wv-moment { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: hidden; display: grid; place-items: center; }
@@ -347,4 +367,5 @@
   .wv-ph__name-loading { animation: none; }
   .wv-scroll__bar { transition: none; }
   .wv-sb__count[data-pop] { animation: none; }
+  .wv-sb__sub, .wv-sb__item .wv-sb__caret { transition: none; }
 }

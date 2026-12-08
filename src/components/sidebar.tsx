@@ -1,6 +1,6 @@
 'use client';
 
-import { CaretUpDown, MagnifyingGlass, SidebarSimple } from '@phosphor-icons/react';
+import { CaretDown, CaretUpDown, MagnifyingGlass, SidebarSimple } from '@phosphor-icons/react';
 import {
   useEffect,
   useLayoutEffect,
@@ -41,6 +41,21 @@ export interface NavItem {
   testId?: string;
   /** data-testid do contador (recebe também data-count). */
   countTestId?: string;
+  /**
+   * Sub-itens (por exemplo, os 5 principais funis ou projetos). Com eles o item vira um botão que abre e fecha a
+   * lista, que termina com o link "Todos" (para `href`). Com a barra recolhida, volta a ser um link para `href`.
+   */
+  children?: NavItem[];
+  /** Texto do link do fim da sub-lista. Padrão: "Todos". */
+  allLabel?: string;
+  /** data-testid do link "Todos". */
+  allTestId?: string;
+  /** data-testid da sub-lista. */
+  subTestId?: string;
+  /** Texto quando não há sub-itens (por exemplo, "Carregando…" ou "Nenhum funil ainda"). */
+  emptyLabel?: string;
+  /** Começa aberto. Padrão: aberto quando um sub-item ou o "Todos" é o item ativo. */
+  defaultOpen?: boolean;
 }
 
 export interface NavGroup {
@@ -158,6 +173,8 @@ export function AppSidebar({
 }: AppSidebarProps) {
   const nav = useRef<HTMLElement>(null);
   const [hl, setHl] = useState<{ top: number; height: number } | null>(null);
+  // Itens com sub-lista abertos ou fechados pela pessoa (sem escolha, vale o padrão de cada item)
+  const [openIds, setOpenIds] = useState<Record<string, boolean>>({});
   const collapsible = !!onCollapsedChange;
 
   // O destaque desliza até o item ativo (no Mar calmo, a transição some pelo CSS)
@@ -165,14 +182,18 @@ export function AppSidebar({
     const el = nav.current;
     if (!el) return;
     const place = () => {
-      const active = el.querySelector<HTMLElement>('[aria-current="page"]');
+      // O pai de uma sub-lista fechada com o item ativo dentro; senão o link ativo fora de lista fechada
+      const active =
+        el.querySelector<HTMLElement>('[data-sb-current]') ??
+        Array.from(el.querySelectorAll<HTMLElement>('[aria-current="page"]')).find((node) => !node.closest('[inert]')) ??
+        null;
       setHl(active ? { top: active.offsetTop, height: active.offsetHeight } : null);
     };
     place();
     const ro = new ResizeObserver(place);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [currentId, groups, collapsed]);
+  }, [currentId, groups, collapsed, openIds]);
 
   // Gaveta aberta no celular: Esc fecha
   useEffect(() => {
@@ -189,13 +210,13 @@ export function AppSidebar({
     if (mobileOpen) onMobileOpenChange?.(false);
   };
 
-  const renderItem = (item: NavItem) => {
+  const renderLink = (item: NavItem, options: { className?: string } = {}) => {
     const current = item.id === currentId;
     return (
       <Link
         key={item.id}
         href={item.href}
-        className="wv-sb__item"
+        className={cx('wv-sb__item', options.className)}
         title={collapsed ? item.label : undefined}
         {...(current ? { 'aria-current': 'page' as const } : {})}
         {...(item.testId ? { 'data-testid': item.testId } : {})}
@@ -205,6 +226,41 @@ export function AppSidebar({
         <span className="wv-sb__label">{item.label}</span>
         {item.count ? <NavCount count={item.count} {...(item.countTestId ? { testId: item.countTestId } : {})} /> : null}
       </Link>
+    );
+  };
+
+  const renderItem = (item: NavItem) => {
+    // Recolhida no desktop, o item com sub-lista é só o link da lista (a sub-lista não cabe no trilho)
+    if (!item.children || (collapsed && !mobileOpen)) return renderLink(item);
+    const children = item.children;
+    const activeInside = item.id === currentId || children.some((child) => child.id === currentId);
+    const open = openIds[item.id] ?? item.defaultOpen ?? activeInside;
+    const subId = `wv-sb-sub-${item.id.replace(/[^\w-]/g, '-')}`;
+    const all: NavItem = { id: item.id, label: item.allLabel ?? 'Todos', href: item.href, ...(item.allTestId ? { testId: item.allTestId } : {}) };
+    return (
+      <div key={item.id} className="wv-sb__expand" data-open={open || undefined}>
+        <button
+          type="button"
+          className="wv-sb__item wv-sb__parent"
+          aria-expanded={open}
+          aria-controls={subId}
+          onClick={() => setOpenIds((prev) => ({ ...prev, [item.id]: !open }))}
+          {...(!open && activeInside ? { 'data-sb-current': '' } : {})}
+          {...(item.testId ? { 'data-testid': item.testId } : {})}
+        >
+          {item.pinColor ? <span className="wv-sb__pin" style={{ background: item.pinColor }} aria-hidden="true" /> : item.icon}
+          <span className="wv-sb__label">{item.label}</span>
+          {item.count ? <NavCount count={item.count} {...(item.countTestId ? { testId: item.countTestId } : {})} /> : null}
+          <CaretDown className="wv-sb__caret" aria-hidden="true" />
+        </button>
+        <div id={subId} className="wv-sb__sub" inert={!open} {...(item.subTestId ? { 'data-testid': item.subTestId } : {})}>
+          <div className="wv-sb__sub-inner">
+            {children.length === 0 && item.emptyLabel ? <span className="wv-sb__sub-empty">{item.emptyLabel}</span> : null}
+            {children.map((child) => renderLink(child, { className: 'wv-sb__subitem' }))}
+            {renderLink(all, { className: 'wv-sb__subitem wv-sb__all' })}
+          </div>
+        </div>
+      </div>
     );
   };
 
@@ -267,7 +323,7 @@ export function AppSidebar({
         </ScrollArea>
         {footer?.length || user || userSlot || collapsible ? (
           <div className="wv-sb__foot">
-            {footer?.map(renderItem)}
+            {footer?.map((item) => renderLink(item))}
             {userSlot ??
               (user ? (
                 <div className="wv-sb__user" title={collapsed ? user.name : undefined}>
