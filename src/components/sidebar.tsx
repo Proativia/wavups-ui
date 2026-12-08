@@ -172,7 +172,7 @@ export function AppSidebar({
   ...rest
 }: AppSidebarProps) {
   const nav = useRef<HTMLElement>(null);
-  const [hl, setHl] = useState<{ top: number; height: number } | null>(null);
+  const [hl, setHl] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   // Itens com sub-lista abertos ou fechados pela pessoa (sem escolha, vale o padrão de cada item)
   const [openIds, setOpenIds] = useState<Record<string, boolean>>({});
   const collapsible = !!onCollapsedChange;
@@ -187,7 +187,8 @@ export function AppSidebar({
         el.querySelector<HTMLElement>('[data-sb-current]') ??
         Array.from(el.querySelectorAll<HTMLElement>('[aria-current="page"]')).find((node) => !node.closest('[inert]')) ??
         null;
-      setHl(active ? { top: active.offsetTop, height: active.offsetHeight } : null);
+      // Posição e largura do item: os sub-itens têm recuo, e o realce não pode cobrir a linha da sub-lista
+      setHl(active ? { top: active.offsetTop, left: active.offsetLeft, width: active.offsetWidth, height: active.offsetHeight } : null);
     };
     place();
     const ro = new ResizeObserver(place);
@@ -312,7 +313,7 @@ export function AppSidebar({
         ) : null}
         <ScrollArea className="wv-sb__scroll">
         <nav ref={nav} className="wv-sb__nav">
-          {hl ? <span className="wv-sb__hl" style={{ transform: `translateY(${hl.top}px)`, height: hl.height }} aria-hidden="true" /> : null}
+          {hl ? <span className="wv-sb__hl" style={{ transform: `translate(${hl.left}px, ${hl.top}px)`, width: hl.width, right: 'auto', height: hl.height }} aria-hidden="true" /> : null}
           {groups.map((g) => (
             <div key={g.id} role="group" aria-label={g.label} className="wv-sb__groupbox">
               {g.label ? <div className="wv-sb__group">{g.label}</div> : null}

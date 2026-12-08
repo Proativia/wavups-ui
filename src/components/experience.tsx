@@ -18,6 +18,18 @@ import { playSound as playRaw, type PlayOptions, type SoundId } from '../lib/sou
 
 /* ── Avisos: o sonner com a cara da Carta náutica (os toast() que já existem mudam sozinhos) ─────────────── */
 
+/** O ícone do aviso com um pouco de água balançando no fundo do círculo ("Nível da maré", 1.5.3). */
+function TideIcon({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <svg className="wv-toast__water" viewBox="0 0 46 14" aria-hidden="true">
+        <path d="M0 5Q5.75 1 11.5 5T23 5T34.5 5T46 5V14H0z" fill="currentColor" />
+      </svg>
+      {children}
+    </>
+  );
+}
+
 export function WaveToaster(props: ToasterProps) {
   return (
     <Toaster
@@ -25,10 +37,10 @@ export function WaveToaster(props: ToasterProps) {
       gap={10}
       visibleToasts={4}
       icons={{
-        success: <Check weight="bold" />,
-        error: <X weight="bold" />,
-        warning: <Warning weight="bold" />,
-        info: <Info weight="bold" />,
+        success: <TideIcon><Check weight="bold" /></TideIcon>,
+        error: <TideIcon><X weight="bold" /></TideIcon>,
+        warning: <TideIcon><Warning weight="bold" /></TideIcon>,
+        info: <TideIcon><Info weight="bold" /></TideIcon>,
       }}
       {...props}
       toastOptions={{
