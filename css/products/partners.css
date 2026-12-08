@@ -2,11 +2,11 @@
 :root,
 [data-wv-product='partners'] {
   --wv-product: partners;
-  --wv-c: #F59E0B;
-  --wv-ci: #B45309;
-  --wv-ch: #92400E;
-  --wv-cl: #FCD34D;
-  --wv-c-paper: #FFFAEB;
-  --wv-c-mist: #FEF3C7;
-  --wv-c-strong: #FDE68A;
+  --wv-c: #3A4163;
+  --wv-ci: #0B1026;
+  --wv-ch: #060918;
+  --wv-cl: #FF6B35;
+  --wv-c-paper: #F3F2FC;
+  --wv-c-mist: #EEF0FB;
+  --wv-c-strong: #E0E3F4;
 }
