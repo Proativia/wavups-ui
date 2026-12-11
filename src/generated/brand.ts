@@ -103,6 +103,23 @@ export const PRODUCT_THEMES = {
     "mist": "#DDF5EA",
     "strong": "#D1FAE5"
   },
+  "beauty": {
+    "id": "beauty",
+    "name": "WavUps Beauty",
+    "shortName": "Beauty",
+    "color": "#EC4899",
+    "ink": "#BE185D",
+    "hover": "#9D174D",
+    "light": "#F9A8D4",
+    "logoGradient": [
+      "#F9A8D4",
+      "#EC4899",
+      "#BE185D"
+    ],
+    "paper": "#FDF4F8",
+    "mist": "#FCE7F3",
+    "strong": "#FBCFE8"
+  },
   "partners": {
     "id": "partners",
     "name": "WavUps Partners",

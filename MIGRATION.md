@@ -26,7 +26,7 @@ precisa de `@source` para o pacote:
 @import "tailwindcss";
 @import "@cloudflare/kumo/styles";
 @import "@wavups/ui/css/index.css";
-@import "@wavups/ui/css/products/crm.css";   /* mail.css, finance.css, coworking.css, partners.css */
+@import "@wavups/ui/css/products/crm.css";   /* mail.css, finance.css, coworking.css, beauty.css, partners.css */
 ```
 
 Depois **apague do globals.css** o que a ponte passa a fazer:

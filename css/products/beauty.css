@@ -1,0 +1,12 @@
+/* WavUps Beauty: a corrente do produto. Gerado por scripts/build-ui.mjs a partir de tokens/brand.json. Não edite à mão. */
+:root,
+[data-wv-product='beauty'] {
+  --wv-product: beauty;
+  --wv-c: #EC4899;
+  --wv-ci: #BE185D;
+  --wv-ch: #9D174D;
+  --wv-cl: #F9A8D4;
+  --wv-c-paper: #FDF4F8;
+  --wv-c-mist: #FCE7F3;
+  --wv-c-strong: #FBCFE8;
+}
