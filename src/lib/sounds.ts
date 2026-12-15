@@ -1,5 +1,7 @@
+import type { Season } from './season';
+
 /**
- * Sons do mar (aprovados pelo PO em 2026-12-07, rodada 4).
+ * Sons do mar (aprovados pelo PO em 2026-12-07, rodada 4). Na época de Natal, os de Natal (fim do arquivo).
  *
  * Regra: cada som é só a coisa em si (água, golfinho, gaivota, sino de bronze, vento, buzina, sonar).
  * Nada de notas musicais por cima (sem brilho, arpejo ou acorde): é isso que deixa som com cara de IA.
@@ -355,6 +357,169 @@ const SYNTH: Record<SoundId, Synth> = {
   },
 };
 
+/* ── Natal (aprovado pelo PO em 14/12/2026) ──────────────────────────────────────────────────────────────── */
+// O que todo mundo reconhece como Natal: guizos do trenó, celesta, caixinha de música e sinos, com trechos curtos de
+// canções em domínio público ("Jingle Bells", "Noite Feliz", "Carol of the Bells"). Diferente do mar, aqui há notas: é o
+// que faz soar Natal. A prévia aprovada fica em wavups/analises/natal.html; os números aqui são os mesmos de lá.
+
+const NOTE = { C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, Bb5: 932.33, C6: 1046.5, E6: 1318.51, G6: 1567.98, G4: 392, A4: 440, E4: 329.63 } as const;
+type Note = keyof typeof NOTE;
+
+function seeded(seed: number): () => number {
+  let s = seed;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+}
+
+/** Guizo do trenó (modelo PhISEM): várias bolinhas batendo na casca; cada batida faz soar 2,5 / 5,3 / 6,5 kHz. */
+function jingle(c: Ctx, o: Out, t: number, g = 0.25, n = 18, spread = 0.09, seed = 3) {
+  const r = seeded(seed);
+  for (let i = 0; i < n; i++) {
+    const k = Math.pow(r(), 1.6) * spread;
+    const amp = g * (0.35 + r() * 0.65) * (1 - k / (spread * 1.4));
+    for (const [f, q, w] of [[2500, 40, 1], [5300, 55, 0.7], [6500, 60, 0.55]] as const) {
+      noise(c, o, { t: t + k, a: 0.0008, d: 0.05 + r() * 0.05, g: amp * w * 7, type: 'bandpass', f: f * (0.94 + r() * 0.12), q });
+    }
+    noise(c, o, { t: t + k, a: 0.0005, d: 0.006, g: amp * 0.8, type: 'highpass', f: 7000 });
+  }
+}
+
+/** O ritmo do trenó: chacoalhar forte e fraco, como o trote das renas. */
+function sleighRide(c: Ctx, o: Out, t: number, beats: number, g = 0.22, step = 0.16) {
+  for (let i = 0; i < beats; i++) {
+    const accent = i % 2 === 0;
+    jingle(c, o, t + i * step, accent ? g : g * 0.6, accent ? 20 : 12, accent ? 0.08 : 0.05, i * 7 + 3);
+  }
+}
+
+/** Celesta / glockenspiel: barra de metal, parciais 1 / 2,76 / 5,4. */
+function celesta(c: Ctx, o: Out, t: number, f: number, g = 0.22, d = 0.9) {
+  tone(c, o, { t, f, a: 0.002, d, g, lp: 9000 });
+  tone(c, o, { t, f: f * 2.76, a: 0.001, d: d * 0.35, g: g * 0.28, lp: 12000 });
+  tone(c, o, { t, f: f * 5.4, a: 0.001, d: d * 0.12, g: g * 0.12, lp: 14000 });
+}
+
+/** Caixinha de música: a lâmina do pente e o "tic" do pino. */
+function musicBox(c: Ctx, o: Out, t: number, f: number, g = 0.2, d = 1.2) {
+  noise(c, o, { t, a: 0.0005, d: 0.004, g: g * 0.25, type: 'highpass', f: 6000 });
+  tone(c, o, { t, f, a: 0.002, d, g, lp: 8000 });
+  tone(c, o, { t, f: f * 3, a: 0.001, d: d * 0.25, g: g * 0.12, lp: 12000 });
+}
+
+/** Sininho de mão (dos corais de sinos). */
+function handbell(c: Ctx, o: Out, t: number, f = 1320, g = 0.26) {
+  noise(c, o, { t, a: 0.001, d: 0.012, g: g * 0.35, type: 'highpass', f: 3000 });
+  const parts: [number, number][] = [[1, 1], [2.01, 0.3], [2.76, 0.45], [4.1, 0.18], [5.4, 0.1]];
+  parts.forEach(([r, a], i) => tone(c, o, { t, f: f * r, a: 0.002, d: 1.2 / (1 + i * 0.7), g: g * a * 0.5, lp: 12000 }));
+}
+
+/** Sino de igreja: hum grave, fundamental e parciais do bronze. */
+function churchBell(c: Ctx, o: Out, t: number, g = 0.3, f = 392) {
+  noise(c, o, { t, a: 0.002, d: 0.04, g: g * 0.4, f: 1200 });
+  const parts: [number, number, number][] = [[0.5, 0.5, 2.6], [1, 0.8, 1.9], [1.19, 0.45, 1.5], [1.5, 0.3, 1.2], [2, 0.5, 1.1], [2.5, 0.2, 0.8], [3, 0.15, 0.6]];
+  parts.forEach(([r, a, d]) => tone(c, o, { t, f: f * r, a: 0.003, d, g: g * a * 0.5, lp: 5000 }));
+}
+
+/** Brilho mágico: a varinha de condão das animações de Natal. */
+function sparkle(c: Ctx, o: Out, t: number, notes: number[], g = 0.12, step = 0.045) {
+  notes.forEach((f, i) => celesta(c, o, t + i * step, f, g * (1 - i * 0.06), 0.5));
+}
+
+type Melody = readonly (readonly [Note, number])[];
+const JINGLE_BELLS: Melody = [['E5', 0], ['E5', 0.16], ['E5', 0.32]];
+const JINGLE_BELLS_TWICE: Melody = [['E5', 0], ['E5', 0.16], ['E5', 0.32], ['E5', 0.64], ['E5', 0.8], ['E5', 0.96]];
+const ALL_THE_WAY: Melody = [['E5', 0], ['G5', 0.16], ['C5', 0.32], ['D5', 0.52], ['E5', 0.68]];
+
+function melody(c: Ctx, o: Out, t: number, notes: Melody, g: number, voice: (c: Ctx, o: Out, t: number, f: number, g: number) => void = celesta) {
+  for (const [n, k] of notes) voice(c, o, t + k, NOTE[n], g);
+}
+
+const CHRISTMAS_SYNTH: Record<SoundId, Synth> = {
+  message: (c, o, t) => {
+    melody(c, o, t, JINGLE_BELLS, 0.2);
+    jingle(c, o, t, 0.14, 14, 0.07, 4);
+  },
+  sent: (c, o, t) => jingle(c, o, t, 0.24, 22, 0.1, 9),
+  lead: (c, o, t) => {
+    celesta(c, o, t, NOTE.E5, 0.2);
+    celesta(c, o, t + 0.16, NOTE.G5, 0.2);
+    jingle(c, o, t + 0.16, 0.14, 14, 0.06, 5);
+  },
+  reminder: (c, o, t) => {
+    melody(c, o, t, JINGLE_BELLS_TWICE, 0.18);
+    sleighRide(c, o, t, 7, 0.12);
+  },
+  assigned: (c, o, t) => melody(c, o, t, [['Bb5', 0], ['A5', 0.17], ['Bb5', 0.34], ['G5', 0.51]], 0.26, (cc, oo, tt, f, g) => handbell(cc, oo, tt, f, g)),
+  info: (c, o, t) => sparkle(c, o, t, [NOTE.G6, NOTE.E6, NOTE.C6, NOTE.G5], 0.1),
+  win: (c, o, t) => {
+    melody(c, o, t, ALL_THE_WAY, 0.2);
+    sleighRide(c, o, t, 6, 0.13);
+    jingle(c, o, t + 0.68, 0.22, 24, 0.12, 11);
+  },
+  overdue: (c, o, t) => {
+    churchBell(c, o, t, 0.3, 196);
+    churchBell(c, o, t + 0.7, 0.24, 165);
+  },
+  goal: (c, o, t) => {
+    melody(c, o, t, JINGLE_BELLS_TWICE, 0.18);
+    melody(c, o, t + 1.28, ALL_THE_WAY, 0.2);
+    sleighRide(c, o, t, 13, 0.13);
+    jingle(c, o, t + 1.96, 0.24, 26, 0.14, 13);
+    sparkle(c, o, t + 2.3, [NOTE.C6, NOTE.E6, NOTE.G6], 0.07);
+  },
+  calm: (c, o, t) => melody(c, o, t, [['G4', 0], ['A4', 0.45], ['G4', 0.75], ['E4', 0.95]], 0.2, (cc, oo, tt, f, g) => musicBox(cc, oo, tt, f * 2, g, 1.4)),
+  /** Um ciclo do trenó; o startRingtone repete a cada 1,6 s. */
+  call: (c, o, t) => sleighRide(c, o, t, 6, 0.24, 0.13),
+  aiAsk: (c, o, t) => sparkle(c, o, t, [NOTE.C6, NOTE.E6, NOTE.G6], 0.11),
+  aiReply: (c, o, t) => sparkle(c, o, t, [NOTE.G6, NOTE.E6, NOTE.C6], 0.1),
+};
+
+/** Nomes dos sons de Natal (Configurações, prévia). Tocam nos mesmos momentos dos sons do mar. */
+export const CHRISTMAS_SOUND_NAMES: Record<SoundId, string> = {
+  message: 'Jingle bells',
+  sent: 'Guizos',
+  lead: 'Sininho e guizo',
+  reminder: 'Jingle bells, jingle bells',
+  assigned: 'Carol of the Bells',
+  info: 'Brilho mágico',
+  win: 'Jingle all the way',
+  overdue: 'Sino da igreja',
+  goal: 'Jingle Bells inteiro',
+  calm: 'Noite Feliz',
+  call: 'Trenó do Papai Noel',
+  aiAsk: 'Brilho subindo',
+  aiReply: 'Brilho descendo',
+};
+
+/** Ganho de cada som de Natal para o mesmo pico (0,24) dos sons do mar, medido na prévia aprovada. */
+export const CHRISTMAS_SOUND_TRIM: Record<SoundId, number> = {
+  message: 0.73, sent: 1.03, lead: 0.62, reminder: 0.77, assigned: 0.83, info: 1.38, win: 0.64,
+  overdue: 0.81, goal: 0.55, calm: 0.96, call: 0.97, aiAsk: 1.3, aiReply: 1.38,
+};
+
+/** Duração de cada som de Natal, em segundos (com a cauda do eco). */
+export const CHRISTMAS_SOUND_LENGTH: Record<SoundId, number> = {
+  message: 1.4, sent: 1.1, lead: 1.4, reminder: 2.2, assigned: 2.2, info: 1.2, win: 2,
+  overdue: 3.2, goal: 3.6, calm: 3, call: 1.4, aiAsk: 1.1, aiReply: 1.1,
+};
+
+/* ── Época atual ── */
+
+let currentSeason: Season | null = null;
+
+/** O ExperienceProvider avisa a época que vale para a pessoa (null = o mar). Todos os playSound seguem a escolha. */
+export function setSoundSeason(season: Season | null): void {
+  currentSeason = season;
+}
+
+export function soundSeason(): Season | null {
+  return currentSeason;
+}
+
+/** O nome do som que toca agora (do mar ou de Natal). */
+export function soundName(id: SoundId, season: Season | null = currentSeason): string {
+  return season === 'christmas' ? CHRISTMAS_SOUND_NAMES[id] : SOUNDS[id].name;
+}
+
 /** Ganho de cada som para que todos tenham o mesmo pico (0,24), medido na prévia aprovada. */
 export const SOUND_TRIM: Record<SoundId, number> = {
   message: 1.14,
@@ -413,12 +578,13 @@ function room(c: Ctx, dest: AudioNode, trim: number): GainNode {
   return dry;
 }
 
-/** Monta o som num contexto qualquer (ao vivo ou OfflineAudioContext, para testes e prévias). */
-export function renderSound(c: BaseAudioContext, dest: AudioNode, id: SoundId, at = 0, volume = 1): void {
+/** Monta o som num contexto qualquer (ao vivo ou OfflineAudioContext, para testes e prévias). `season` escolhe o tema. */
+export function renderSound(c: BaseAudioContext, dest: AudioNode, id: SoundId, at = 0, volume = 1, season: Season | null = null): void {
   const g = c.createGain();
   g.gain.value = volume;
   g.connect(dest);
-  SYNTH[id](c, room(c, g, SOUND_TRIM[id]), at);
+  if (season === 'christmas') CHRISTMAS_SYNTH[id](c, room(c, g, CHRISTMAS_SOUND_TRIM[id]), at);
+  else SYNTH[id](c, room(c, g, SOUND_TRIM[id]), at);
 }
 
 /* ── Tocar ───────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -451,9 +617,97 @@ export function playSound(id: SoundId, { volume = 1, delay = 0 }: PlayOptions = 
   try {
     const c = liveContext();
     if (!c) return;
-    renderSound(c, c.destination, id, c.currentTime + 0.03 + delay, volume);
+    renderSound(c, c.destination, id, c.currentTime + 0.03 + delay, volume, currentSeason);
+    if (id === 'goal' && currentSeason === 'christmas') playChristmasVoice(c, c.currentTime + 0.03 + delay + VOICE_AFTER_GOAL, volume);
   } catch {
     /* sem áudio (aba sem permissão de som, navegador antigo): segue em silêncio */
+  }
+}
+
+/* ── "Ho ho ho" do Papai Noel (PO, 14/12/2026: versão A) ──
+   Uma voz não sai sintetizada: é um arquivo pequeno que o produto serve. Só toca no fim da meta batida ("goal"),
+   no Natal, e só é baixado na primeira vez que toca. */
+
+let christmasVoiceUrl: string | null = null;
+const voiceBuffers = new Map<string, Promise<{ buffer: AudioBuffer; gain: number } | null>>();
+
+/** O endereço do "ho ho ho" (ex.: /sounds/ho-ho-ho.mp3). null desliga. */
+export function setChristmasVoice(url: string | null): void {
+  christmasVoiceUrl = url;
+}
+
+function loadVoice(c: AudioContext, url: string): Promise<{ buffer: AudioBuffer; gain: number } | null> {
+  let pending = voiceBuffers.get(url);
+  if (!pending) {
+    pending = fetch(url)
+      .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(String(response.status)))))
+      .then((bytes) => c.decodeAudioData(bytes))
+      .then((buffer) => {
+        let peak = 0;
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i] ?? 0));
+        return { buffer, gain: peak ? 0.3 / peak : 1 };
+      })
+      .catch(() => null);
+    voiceBuffers.set(url, pending);
+  }
+  return pending;
+}
+
+/** O "ho ho ho" entra 2,5 s depois do começo do "Jingle Bells" inteiro. */
+const VOICE_AFTER_GOAL = 2.5;
+
+function playChristmasVoice(c: AudioContext, at: number, volume: number): void {
+  const url = christmasVoiceUrl;
+  if (!url) return;
+  void loadVoice(c, url).then((voice) => {
+    if (!voice) return;
+    const source = c.createBufferSource();
+    const gain = c.createGain();
+    source.buffer = voice.buffer;
+    gain.gain.value = voice.gain * volume;
+    source.connect(gain).connect(c.destination);
+    source.start(Math.max(c.currentTime, at));
+  });
+}
+
+/**
+ * Passagem do trenó (easter egg do Natal, PO 14/12/2026): os sinos do trenó com brilho mágico durante a travessia
+ * (`seconds`), indo da direita para a esquerda junto com o trenó, e o "ho ho ho" no meio. Com `url` toca a gravação
+ * escolhida pelo PO (versão 1, ElevenLabs); sem ela, os guizos sintetizados. Não confere a preferência "Sons": quem
+ * chama confere.
+ */
+export function playSleighPass({ volume = 1, seconds = 5.6, url }: { volume?: number; seconds?: number; url?: string | null } = {}): void {
+  try {
+    const c = liveContext();
+    if (!c) return;
+    const t = c.currentTime + 0.05;
+    const pan = c.createStereoPanner();
+    pan.pan.setValueAtTime(0.7, t);
+    pan.pan.linearRampToValueAtTime(-0.7, t + seconds);
+    pan.connect(c.destination);
+    if (url) {
+      void loadVoice(c, url).then((bells) => {
+        if (!bells) return;
+        const source = c.createBufferSource();
+        const gain = c.createGain();
+        source.buffer = bells.buffer;
+        gain.gain.value = bells.gain * volume;
+        source.connect(gain).connect(pan);
+        source.start(Math.max(c.currentTime, t));
+      });
+    } else {
+      const out = c.createGain();
+      out.gain.setValueAtTime(0.0001, t);
+      out.gain.exponentialRampToValueAtTime(volume, t + 0.7);
+      out.gain.setValueAtTime(volume, t + seconds - 1.4);
+      out.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+      out.connect(pan);
+      sleighRide(c, out, t, Math.round(seconds / 0.16), 0.2);
+    }
+    playChristmasVoice(c, t + seconds * 0.36, volume);
+  } catch {
+    /* sem áudio: o trenó passa em silêncio */
   }
 }
 

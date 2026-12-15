@@ -8,9 +8,11 @@ export interface ExperiencePrefs {
   sounds: boolean;
   /** Mar calmo: desliga todo movimento (o mesmo efeito de prefers-reduced-motion). */
   calmSea: boolean;
+  /** Clima da época: no Natal (1º/12 a 6/1) os sons viram de Natal e cai neve no símbolo do menu. Ligado por padrão (PO, 14/12). */
+  seasonal: boolean;
 }
 
-export const DEFAULT_PREFS: ExperiencePrefs = { celebrations: 'all', sounds: true, calmSea: false };
+export const DEFAULT_PREFS: ExperiencePrefs = { celebrations: 'all', sounds: true, calmSea: false, seasonal: true };
 export const PREFS_STORAGE_KEY = 'wv-prefs';
 
 export function parsePrefs(raw: string | null | undefined): ExperiencePrefs {
@@ -21,6 +23,7 @@ export function parsePrefs(raw: string | null | undefined): ExperiencePrefs {
       celebrations: data.celebrations === 'big' || data.celebrations === 'none' || data.celebrations === 'all' ? data.celebrations : DEFAULT_PREFS.celebrations,
       sounds: typeof data.sounds === 'boolean' ? data.sounds : DEFAULT_PREFS.sounds,
       calmSea: typeof data.calmSea === 'boolean' ? data.calmSea : DEFAULT_PREFS.calmSea,
+      seasonal: typeof data.seasonal === 'boolean' ? data.seasonal : DEFAULT_PREFS.seasonal,
     };
   } catch {
     return { ...DEFAULT_PREFS };

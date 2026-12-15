@@ -27,7 +27,7 @@ A prévia aprovada está no artifact da análise de experiência (`analises/esti
 
 | Componente | O que é |
 |---|---|
-| `AppSidebar` | A barra lateral organizada: conta, "Buscar ou ir para" (Ctrl K), o essencial do dia, grupos, fixados, rodapé com a pessoa e destaque que desliza |
+| `AppSidebar` | A barra lateral organizada: conta, "Buscar ou ir para" (Ctrl K), o essencial do dia, grupos, fixados, rodapé com a pessoa e destaque que desliza. Itens com sub-lista (`children`): os fixados (Pipelines, Projetos) terminam em "Todos"; um produto inteiro dentro de outro (1.7.0: Marketing, Finance e Mail no CRM) usa `showAll: false`, sub-itens com `section` (título de seção) e abre e fecha pelo produto (`open` no item + `onItemToggle`) |
 | `PageHeader`, `SectionCard` | Cabeçalho de página e cartão de seção com contorno |
 | `TideBand` | A maré do dia: sinal do mar, o número que importa, a próxima ação, movimento por hora e a régua |
 | `SoundingRuler`, `HourBars` | A régua de sondagem (0 a 20+, Calmo, Marola, Agitado) e as barras por hora |
@@ -39,6 +39,7 @@ A prévia aprovada está no artifact da análise de experiência (`analises/esti
 | `EmptyState`, `ErrorState`, `WaveLoader`, `Skeleton` | A baía calma nas telas vazias, erro honesto, carregando com ondas |
 | `ExperienceProvider`, `useCelebrate`, `ExperiencePreferences` | Comemorações na cor do produto, com "Desativar comemorações" em todo aviso e o painel de Configurações > Experiência (todas, só as grandes, nenhuma, sons, Mar calmo) |
 | `useSound`, `playSound`, `startRingtone`, `soundForNotification` | Os 13 sons do mar aprovados pelo PO (golfinho, bolhas, gaivota, sino do navio, brisa, farol, maré cheia, buzina, sonar...), sintetizados na hora, sem arquivo. Nunca notas musicais por cima |
+| `ExperienceProvider seasonal`, `SeasonalMark`, `isChristmasSeason` | Clima de fim de ano (1.7.0): de 1º/12 a 6/1 os 13 sons viram de Natal (guizos do trenó, "Jingle Bells", "Noite Feliz", "Carol of the Bells"; aqui há notas, é o que soa Natal), o símbolo do menu ganha neve e a meta batida fecha com o "ho ho ho" (`christmasVoiceUrl`, arquivo do produto). Só nos produtos que passam `seasonal`; a pessoa desliga em Configurações > Experiência (preferência `seasonal`, salva no ID) |
 | `WaveToaster` | O `<Toaster />` do sonner com a cara da Carta náutica: todos os `toast()` que já existem mudam sozinhos |
 | `ProductMark`, `Lockup` | Os símbolos reais da marca |
 

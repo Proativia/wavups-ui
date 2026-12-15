@@ -14,7 +14,8 @@ import {
   type ExperiencePrefs,
 } from '../lib/prefs';
 import { contourPaths, wavePath } from '../lib/shapes';
-import { playSound as playRaw, type PlayOptions, type SoundId } from '../lib/sounds';
+import { activeSeason, type Season } from '../lib/season';
+import { playSound as playRaw, setChristmasVoice, setSoundSeason, type PlayOptions, type SoundId } from '../lib/sounds';
 
 /* ── Avisos: o sonner com a cara da Carta náutica (os toast() que já existem mudam sozinhos) ─────────────── */
 
@@ -79,6 +80,10 @@ interface ExperienceContextValue {
   celebrate: (input: CelebrateInput) => void;
   /** Toca um som do mar se a pessoa deixou "Sons" ligado. */
   playSound: (id: SoundId, options?: PlayOptions) => void;
+  /** A época que vale agora ("christmas" no Natal) ou null. */
+  season: Season | null;
+  /** O produto participa do clima da época (mostra a chave em Configurações > Experiência). */
+  seasonalEnabled: boolean;
 }
 
 const ExperienceContext = createContext<ExperienceContextValue | null>(null);
@@ -91,6 +96,13 @@ export interface ExperienceProviderProps {
   initialPrefs?: Partial<ExperiencePrefs>;
   /** Chamado quando a pessoa muda uma preferência (para salvar no servidor). */
   onPrefsChange?: (prefs: ExperiencePrefs) => void;
+  /**
+   * O produto participa do clima da época: no Natal (1º/12 a 6/1) os sons viram de Natal e cai neve no símbolo do menu,
+   * a menos que a pessoa desligue "Clima de fim de ano". Padrão: não.
+   */
+  seasonal?: boolean;
+  /** Endereço do "ho ho ho" que fecha a meta batida no Natal (ex.: /sounds/ho-ho-ho.mp3). */
+  christmasVoiceUrl?: string;
 }
 
 function usePrefersReducedMotion(): boolean {
@@ -109,7 +121,7 @@ function usePrefersReducedMotion(): boolean {
  * Envolve o app: guarda as preferências de experiência, liga o Mar calmo no <html data-calm-sea> e
  * desenha a onda das comemorações na cor do produto. Coloque um <WaveToaster /> dentro dele.
  */
-export function ExperienceProvider({ children, onAdjust, initialPrefs, onPrefsChange }: ExperienceProviderProps) {
+export function ExperienceProvider({ children, onAdjust, initialPrefs, onPrefsChange, seasonal = false, christmasVoiceUrl }: ExperienceProviderProps) {
   const [prefs, setPrefsState] = useState<ExperiencePrefs>({ ...DEFAULT_PREFS, ...initialPrefs });
   const [moment, setMoment] = useState<(CelebrateInput & { key: number }) | null>(null);
   const reduced = usePrefersReducedMotion();
@@ -133,6 +145,22 @@ export function ExperienceProvider({ children, onAdjust, initialPrefs, onPrefsCh
     if (prefs.calmSea) root.setAttribute('data-calm-sea', '');
     else root.removeAttribute('data-calm-sea');
   }, [prefs.calmSea]);
+
+  // A época depende do dia: calculada depois de montar, para o HTML do servidor não divergir
+  const [season, setSeason] = useState<Season | null>(null);
+  useEffect(() => {
+    const next = activeSeason(prefs, seasonal);
+    setSeason(next);
+    setSoundSeason(next);
+    const root = document.documentElement;
+    if (next) root.setAttribute('data-season', next);
+    else root.removeAttribute('data-season');
+  }, [prefs, seasonal]);
+
+  useEffect(() => {
+    setChristmasVoice(christmasVoiceUrl ?? null);
+    return () => setChristmasVoice(null);
+  }, [christmasVoiceUrl]);
 
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
 
@@ -187,7 +215,10 @@ export function ExperienceProvider({ children, onAdjust, initialPrefs, onPrefsCh
     if (prefsRef.current.sounds) playRaw(id, options);
   }, []);
 
-  const value = useMemo(() => ({ prefs, setPrefs, motion, celebrate, playSound }), [prefs, setPrefs, motion, celebrate, playSound]);
+  const value = useMemo(
+    () => ({ prefs, setPrefs, motion, celebrate, playSound, season, seasonalEnabled: seasonal }),
+    [prefs, setPrefs, motion, celebrate, playSound, season, seasonal],
+  );
 
   return (
     <ExperienceContext.Provider value={value}>
@@ -248,7 +279,7 @@ const LEVELS: { value: CelebrationLevel; label: string; hint: string }[] = [
 
 /** O painel de Configurações > Experiência: comemorações, sons e Mar calmo. */
 export function ExperiencePreferences({ title = 'Comemorações' }: { title?: string }) {
-  const { prefs, setPrefs, celebrate } = useExperience();
+  const { prefs, setPrefs, celebrate, season, seasonalEnabled } = useExperience();
   return (
     <div className="wv-prefs">
       <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -264,7 +295,11 @@ export function ExperiencePreferences({ title = 'Comemorações' }: { title?: st
       <label className="wv-switch">
         <span>
           <span className="wv-switch__label">Sons</span>
-          <span className="wv-switch__hint">Sons do mar nos avisos e nas comemorações: golfinho, gaivota, onda, sino do navio.</span>
+          <span className="wv-switch__hint">
+            {season === 'christmas'
+              ? 'Sons de Natal nos avisos e nas comemorações: guizos do trenó, Jingle Bells, sininhos.'
+              : 'Sons do mar nos avisos e nas comemorações: golfinho, gaivota, onda, sino do navio.'}
+          </span>
         </span>
         <input
           type="checkbox"
@@ -277,6 +312,27 @@ export function ExperiencePreferences({ title = 'Comemorações' }: { title?: st
         />
         <span className="wv-switch__track" aria-hidden="true" />
       </label>
+      {seasonalEnabled ? (
+        <label className="wv-switch">
+          <span>
+            <span className="wv-switch__label">Clima de fim de ano</span>
+            <span className="wv-switch__hint">De 1º de dezembro a 6 de janeiro, sons de Natal, neve e gorro de Papai Noel no símbolo do menu e no seu avatar.</span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            data-testid="experience-seasonal"
+            checked={prefs.seasonal}
+            onChange={(e) => {
+              setPrefs({ seasonal: e.target.checked });
+              // A época muda no próximo efeito; o som de teste já sai no tema novo
+              setSoundSeason(activeSeason({ seasonal: e.target.checked }, true));
+              if (prefs.sounds) playRaw('message');
+            }}
+          />
+          <span className="wv-switch__track" aria-hidden="true" />
+        </label>
+      ) : null}
       <label className="wv-switch">
         <span>
           <span className="wv-switch__label">Mar calmo</span>

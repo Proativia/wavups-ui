@@ -1,12 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { PRODUCT_THEMES } from '../src/generated/brand';
+import { nextSleighDelay, parseSleighLog, recordSleigh } from '../src/lib/sleigh';
 import { buildRows, firstEnabled, nextEnabled, placePopover } from '../src/lib/listbox';
 import { DEFAULT_PREFS, parsePrefs, shouldCelebrate, showsWave } from '../src/lib/prefs';
 import { formatWait, hourBars, rulerModel, seaState, waitLevel } from '../src/lib/sea';
 import { contourPaths, wavePath } from '../src/lib/shapes';
 import { initials, matches, norm, typeahead } from '../src/lib/text';
 import { dayLabel, firstNameOf, greetingFor, greetingTitle } from '../src/lib/greeting';
-import { NOTIFICATION_SOUND, SOUND_IDS, SOUND_LENGTH, SOUND_TRIM, SOUNDS, playSound, soundForNotification, startRingtone } from '../src/lib/sounds';
+import {
+  CHRISTMAS_SOUND_LENGTH,
+  CHRISTMAS_SOUND_NAMES,
+  CHRISTMAS_SOUND_TRIM,
+  NOTIFICATION_SOUND,
+  SOUND_IDS,
+  SOUND_LENGTH,
+  SOUND_TRIM,
+  SOUNDS,
+  playSound,
+  soundForNotification,
+  soundName,
+  startRingtone,
+} from '../src/lib/sounds';
+import { activeSeason, isChristmasSeason } from '../src/lib/season';
 
 describe('estado do mar', () => {
   it('zero é mar calmo, até 8 é marola, acima é agitado', () => {
@@ -109,7 +124,8 @@ describe('preferências de experiência', () => {
   it('lê o que está salvo e ignora lixo', () => {
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
     expect(parsePrefs('{quebrado')).toEqual(DEFAULT_PREFS);
-    expect(parsePrefs('{"celebrations":"big","sounds":false,"calmSea":"sim"}')).toEqual({ celebrations: 'big', sounds: false, calmSea: false });
+    expect(parsePrefs('{"celebrations":"big","sounds":false,"calmSea":"sim"}')).toEqual({ celebrations: 'big', sounds: false, calmSea: false, seasonal: true });
+    expect(parsePrefs('{"seasonal":false}').seasonal).toBe(false);
   });
   it('"só as grandes" esconde as pequenas; "nenhuma" esconde tudo', () => {
     expect(shouldCelebrate({ ...DEFAULT_PREFS, celebrations: 'big' }, 'small')).toBe(false);
@@ -191,5 +207,55 @@ describe('saudação do Seu dia', () => {
   });
   it('data por extenso com inicial maiúscula', () => {
     expect(dayLabel(at(9))).toBe('Segunda-feira, 7 de dezembro');
+  });
+});
+
+describe('clima de fim de ano (Natal)', () => {
+  it('vale de 1º de dezembro a 6 de janeiro', () => {
+    expect(isChristmasSeason(new Date(2026, 10, 30))).toBe(false);
+    expect(isChristmasSeason(new Date(2026, 11, 1))).toBe(true);
+    expect(isChristmasSeason(new Date(2026, 11, 25))).toBe(true);
+    expect(isChristmasSeason(new Date(2027, 0, 6, 23, 59))).toBe(true);
+    expect(isChristmasSeason(new Date(2027, 0, 7))).toBe(false);
+  });
+  it('só com o produto participando e a pessoa com a chave ligada', () => {
+    const christmas = new Date(2026, 11, 14);
+    expect(activeSeason({ seasonal: true }, true, christmas)).toBe('christmas');
+    expect(activeSeason({ seasonal: false }, true, christmas)).toBeNull();
+    expect(activeSeason({ seasonal: true }, false, christmas)).toBeNull();
+    expect(activeSeason({ seasonal: true }, true, new Date(2026, 6, 1))).toBeNull();
+  });
+  it('todo som tem a versão de Natal, com ganho e duração', () => {
+    for (const id of SOUND_IDS) {
+      expect(CHRISTMAS_SOUND_NAMES[id]).toBeTruthy();
+      expect(CHRISTMAS_SOUND_TRIM[id]).toBeGreaterThan(0.4);
+      expect(CHRISTMAS_SOUND_TRIM[id]).toBeLessThan(1.5);
+      expect(CHRISTMAS_SOUND_LENGTH[id]).toBeGreaterThan(0.9);
+    }
+    expect(soundName('message', 'christmas')).toBe('Jingle bells');
+    expect(soundName('message', null)).toBe(SOUNDS.message.name);
+  });
+});
+
+describe('agenda do trenó do Natal', () => {
+  const t0 = new Date(2026, 11, 20, 10, 0).getTime();
+  it('a primeira passagem fica entre 3 e 8 minutos', () => {
+    const log = parseSleighLog(null, t0);
+    expect(nextSleighDelay(log, t0, 0)).toBe(3 * 60_000);
+    expect(nextSleighDelay(log, t0, 1)).toBe(8 * 60_000);
+  });
+  it('respeita 15 minutos desde a última e para depois de 3 no dia', () => {
+    let log = recordSleigh(parseSleighLog(null, t0), t0);
+    expect(nextSleighDelay(log, t0 + 60_000, 0)).toBe(14 * 60_000);
+    log = recordSleigh(recordSleigh(log, t0 + 20 * 60_000), t0 + 40 * 60_000);
+    expect(log.count).toBe(3);
+    expect(nextSleighDelay(log, t0 + 60 * 60_000, 0.5)).toBeNull();
+  });
+  it('zera no dia seguinte e ignora registro estragado', () => {
+    const log = recordSleigh(parseSleighLog(null, t0), t0);
+    const tomorrow = t0 + 24 * 3600_000;
+    expect(parseSleighLog(JSON.stringify(log), tomorrow).count).toBe(0);
+    expect(parseSleighLog('{nada', t0).count).toBe(0);
+    expect(parseSleighLog(JSON.stringify(log), t0 + 1000).count).toBe(1);
   });
 });

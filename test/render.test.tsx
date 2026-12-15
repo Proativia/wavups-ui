@@ -327,3 +327,38 @@ describe('rolagem encadeada (1.4.1)', () => {
     expect(rule).not.toContain('contain');
   });
 });
+
+describe('item de produto com sub-lista (1.7.0: Marketing, Finance e Mail no CRM)', () => {
+  const mail = {
+    id: 'mail',
+    label: 'Mail',
+    href: '/mail',
+    testId: 'sidebar-item-mail',
+    showAll: false,
+    children: [
+      { id: 'mail:home', label: 'Seu dia', href: '/mail' },
+      { id: 'mail:inbox', label: 'Entrada', href: '/mail/mail/inbox', count: 3 },
+      { id: 'mail:sent', label: 'Enviados', href: '/mail/mail/sent', section: 'Pastas' },
+      { id: 'mail:trash', label: 'Lixeira', href: '/mail/mail/trash', section: 'Pastas' },
+      { id: 'mail:library', label: 'Anexos', href: '/mail/library', section: 'Organizar' },
+    ],
+  };
+  const groups = [{ id: 'wavups', label: 'WavUps', items: [mail] }];
+
+  it('sem o "Todos" e com o título de cada seção uma vez, antes do primeiro item dela', () => {
+    const html = renderToStaticMarkup(<AppSidebar product="crm" groups={groups} currentId="mail:inbox" />);
+    expect(html).not.toContain('Todos');
+    expect(html.match(/wv-sb__subsection/g)).toHaveLength(2);
+    expect(html.indexOf('Entrada')).toBeLessThan(html.indexOf('>Pastas<'));
+    expect(html.indexOf('>Pastas<')).toBeLessThan(html.indexOf('Enviados'));
+    expect(html.indexOf('Lixeira')).toBeLessThan(html.indexOf('>Organizar<'));
+  });
+
+  it('aberto ou fechado pelo produto (open), mesmo com o item ativo dentro', () => {
+    const closed = renderToStaticMarkup(<AppSidebar product="crm" groups={[{ id: 'w', items: [{ ...mail, open: false }] }]} currentId="mail:inbox" />);
+    expect(closed).toMatch(/<button[^>]*aria-expanded="false"[^>]*data-sb-current=""/);
+    const open = renderToStaticMarkup(<AppSidebar product="crm" groups={[{ id: 'w', items: [{ ...mail, open: true }] }]} currentId="leads" />);
+    expect(open).toContain('aria-expanded="true"');
+  });
+});
+

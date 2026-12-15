@@ -225,6 +225,9 @@
 .wv-sb__subitem .wv-sb__pin { margin: 0 1px; }
 .wv-sb__all { color: var(--wv-ink-muted); }
 .wv-sb__sub-empty { padding: 6px 8px; font-size: 13px; color: var(--wv-ink-muted); }
+/* Título de seção dentro da sub-lista (Pastas, Organizar…), menor que o título de grupo do menu */
+.wv-sb__subsection { padding: 10px 8px 2px; font-size: 11.5px; font-weight: 500; color: var(--wv-ink-muted); }
+.wv-sb__subsection:first-child { padding-top: 4px; }
 .wv-sb[data-collapsed] .wv-sb__caret { display: none; }
 .wv-sb[data-collapsed][data-mobile-open] .wv-sb__caret { display: inline-block; }
 
@@ -375,3 +378,49 @@
   .wv-sb__sub, .wv-sb__item .wv-sb__caret { transition: none; }
   .wv-toast [data-icon] .wv-toast__water { animation: none; }
 }
+
+/* ── Clima de fim de ano: gorro de Papai Noel e neve caindo no símbolo do menu (SeasonalMark, PO 14/12/2026) ── */
+.wv-snowy { position: relative; display: inline-flex; flex: none; }
+.wv-snowy > svg:first-child { display: block; }
+.wv-snowy__hat, .wv-snowy__snow { display: none; }
+html[data-season=christmas] .wv-snowy__hat { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
+.wv-snowy__crown { fill: #DC2626; }
+.wv-snowy__fur { fill: #fff; stroke: rgba(109, 40, 217, 0.28); stroke-width: 1.6; }
+html[data-season=christmas] .wv-snowy__snow { display: block; position: absolute; left: -20%; right: -20%; top: -40%; height: 135%; pointer-events: none; overflow: hidden; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+.wv-snowy__snow i { position: absolute; top: 0; left: var(--x); width: calc(var(--wv-u) * var(--z)); height: calc(var(--wv-u) * var(--z)); border-radius: 50%; background: #fff; box-shadow: 0 0 0 max(0.6px, calc(var(--wv-u) * 0.4)) rgba(124, 58, 237, 0.3); opacity: 0; animation: wv-snowfall var(--d) linear var(--w) infinite; }
+@keyframes wv-snowfall {
+  0% { transform: translate(0, 0); opacity: 0; }
+  12% { opacity: 1; }
+  80% { opacity: 0.95; }
+  100% { transform: translate(calc(var(--wv-u) * var(--dx)), calc(var(--wv-u) * 36)); opacity: 0; }
+}
+html[data-calm-sea] .wv-snowy__snow { display: none; }
+@media (prefers-reduced-motion: reduce) { .wv-snowy__snow { display: none !important; } }
+
+/* ── Natal: gorro de Papai Noel sobre um avatar (SantaHat) e o trenó passando (ChristmasSleigh), PO 14/12/2026 ── */
+.wv-santa-hat { display: none; position: absolute; pointer-events: none; overflow: visible; }
+html[data-season=christmas] .wv-santa-hat { display: block; }
+.wv-santa-hat__crown { fill: #DC2626; }
+.wv-santa-hat__fur { fill: #fff; stroke: rgba(109, 40, 217, 0.28); stroke-width: 1.6; }
+
+.wv-sleigh { position: fixed; top: var(--wv-sleigh-top, 72px); left: 0; z-index: 60; width: 210px; height: 66px; pointer-events: none; animation: wv-sleigh-fly 5.6s cubic-bezier(0.4, 0.1, 0.6, 0.9) forwards; }
+.wv-sleigh svg { display: block; width: 100%; height: 100%; overflow: visible; }
+@keyframes wv-sleigh-fly {
+  0% { transform: translate(calc(100vw + 10px), 16px) rotate(-4deg); }
+  25% { transform: translate(calc(75vw - 50px), 6px) rotate(-3deg); }
+  50% { transform: translate(calc(50vw - 105px), 0) rotate(-1deg); }
+  75% { transform: translate(calc(25vw - 160px), 6px) rotate(-3deg); }
+  100% { transform: translate(-230px, 14px) rotate(-5deg); }
+}
+.wv-sleigh__deer, .wv-sleigh__santa { animation: wv-sleigh-bob 0.32s ease-in-out infinite alternate; }
+.wv-sleigh__legs-front, .wv-sleigh__legs-back, .wv-sleigh__head { transform-box: fill-box; animation: 0.32s ease-in-out infinite alternate; }
+.wv-sleigh__legs-front { transform-origin: 50% 0; animation-name: wv-sleigh-gallop-front; }
+.wv-sleigh__legs-back { transform-origin: 50% 0; animation-name: wv-sleigh-gallop-back; }
+.wv-sleigh__head { transform-origin: 100% 100%; animation-name: wv-sleigh-nod; }
+.wv-sleigh__deer--late, .wv-sleigh__deer--late .wv-sleigh__legs-front, .wv-sleigh__deer--late .wv-sleigh__legs-back, .wv-sleigh__deer--late .wv-sleigh__head { animation-delay: -0.16s; }
+@keyframes wv-sleigh-bob { to { transform: translateY(-0.7px); } }
+@keyframes wv-sleigh-gallop-front { from { transform: rotate(26deg); } to { transform: rotate(-20deg); } }
+@keyframes wv-sleigh-gallop-back { from { transform: rotate(-24deg); } to { transform: rotate(22deg); } }
+@keyframes wv-sleigh-nod { to { transform: rotate(-5deg); } }
+html[data-calm-sea] .wv-sleigh { display: none; }
+@media (prefers-reduced-motion: reduce) { .wv-sleigh { display: none !important; } }

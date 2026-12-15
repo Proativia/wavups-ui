@@ -2,6 +2,7 @@
 
 import { CaretDown, CaretUpDown, MagnifyingGlass, SidebarSimple } from '@phosphor-icons/react';
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -10,7 +11,7 @@ import {
   type HTMLAttributes,
   type ReactNode,
 } from 'react';
-import { Lockup, ProductMark, cx, type MarkVariant } from './brand';
+import { Lockup, SeasonalMark, cx, type MarkVariant } from './brand';
 import { ScrollArea } from './scroll-area';
 import { Avatar, Kbd } from './signals';
 
@@ -56,6 +57,18 @@ export interface NavItem {
   emptyLabel?: string;
   /** Começa aberto. Padrão: aberto quando um sub-item ou o "Todos" é o item ativo. */
   defaultOpen?: boolean;
+  /**
+   * Aberto ou fechado, controlado pelo produto (junto com `onItemToggle` do `AppSidebar`): por exemplo, abrir só o produto
+   * da tela atual e lembrar a escolha. Sem ele, a barra guarda o estado sozinha.
+   */
+  open?: boolean;
+  /**
+   * Sem o link "Todos" no fim da sub-lista (padrão: com). Para itens que são um produto inteiro (Marketing, Finance,
+   * Mail no CRM): o clique só abre a lista, e a pessoa escolhe a tela.
+   */
+  showAll?: boolean;
+  /** Num sub-item: título da seção que começa nele (por exemplo, "Pastas"). Aparece antes do primeiro item da seção. */
+  section?: string;
 }
 
 export interface NavGroup {
@@ -92,6 +105,8 @@ export interface AppSidebarProps extends Omit<HTMLAttributes<HTMLElement>, 'chil
   homeHref?: string;
   link?: LinkComponent;
   onNavigate?: (item: NavItem) => void;
+  /** Clique no item com sub-lista (abre ou fecha). Com `open` no item, é o produto quem guarda o estado. */
+  onItemToggle?: (item: NavItem, open: boolean) => void;
   /**
    * Barra recolhida em trilho de ícones (só no desktop). Com `onCollapsedChange`, o rodapé ganha o botão
    * "Recolher menu" e a barra assume a largura dela (248px aberta, 64px recolhida).
@@ -164,6 +179,7 @@ export function AppSidebar({
   homeHref,
   link: Link = DefaultLink,
   onNavigate,
+  onItemToggle,
   collapsed = false,
   onCollapsedChange,
   mobileOpen = false,
@@ -235,9 +251,13 @@ export function AppSidebar({
     if (!item.children || (collapsed && !mobileOpen)) return renderLink(item);
     const children = item.children;
     const activeInside = item.id === currentId || children.some((child) => child.id === currentId);
-    const open = openIds[item.id] ?? item.defaultOpen ?? activeInside;
+    const open = item.open ?? openIds[item.id] ?? item.defaultOpen ?? activeInside;
     const subId = `wv-sb-sub-${item.id.replace(/[^\w-]/g, '-')}`;
     const all: NavItem = { id: item.id, label: item.allLabel ?? 'Todos', href: item.href, ...(item.allTestId ? { testId: item.allTestId } : {}) };
+    const toggle = () => {
+      if (item.open === undefined) setOpenIds((prev) => ({ ...prev, [item.id]: !open }));
+      onItemToggle?.(item, !open);
+    };
     return (
       <div key={item.id} className="wv-sb__expand" data-open={open || undefined}>
         <button
@@ -245,7 +265,7 @@ export function AppSidebar({
           className="wv-sb__item wv-sb__parent"
           aria-expanded={open}
           aria-controls={subId}
-          onClick={() => setOpenIds((prev) => ({ ...prev, [item.id]: !open }))}
+          onClick={toggle}
           {...(!open && activeInside ? { 'data-sb-current': '' } : {})}
           {...(item.testId ? { 'data-testid': item.testId } : {})}
         >
@@ -257,8 +277,18 @@ export function AppSidebar({
         <div id={subId} className="wv-sb__sub" inert={!open} {...(item.subTestId ? { 'data-testid': item.subTestId } : {})}>
           <div className="wv-sb__sub-inner">
             {children.length === 0 && item.emptyLabel ? <span className="wv-sb__sub-empty">{item.emptyLabel}</span> : null}
-            {children.map((child) => renderLink(child, { className: 'wv-sb__subitem' }))}
-            {renderLink(all, { className: 'wv-sb__subitem wv-sb__all' })}
+            {children.map((child, index) => {
+              const link = renderLink(child, { className: 'wv-sb__subitem' });
+              // Título de seção antes do primeiro item dela (Pastas, Organizar…)
+              if (!child.section || child.section === children[index - 1]?.section) return link;
+              return (
+                <Fragment key={child.id}>
+                  <span className="wv-sb__subsection">{child.section}</span>
+                  {link}
+                </Fragment>
+              );
+            })}
+            {item.showAll === false ? null : renderLink(all, { className: 'wv-sb__subitem wv-sb__all' })}
           </div>
         </div>
       </div>
@@ -281,12 +311,12 @@ export function AppSidebar({
         <div className="wv-sb__head">
           {homeHref ? (
             <Link href={homeHref} className="wv-sb__brand" aria-label="Página inicial" data-testid="sidebar-logo">
-              {collapsed ? <ProductMark product={product} size={26} /> : <Lockup product={product} />}
+              {collapsed ? <SeasonalMark product={product} size={26} /> : <Lockup product={product} mark={<SeasonalMark product={product} size={26} />} />}
             </Link>
           ) : collapsed ? (
-            <ProductMark product={product} size={26} />
+            <SeasonalMark product={product} size={26} />
           ) : (
-            <Lockup product={product} />
+            <Lockup product={product} mark={<SeasonalMark product={product} size={26} />} />
           )}
           {appSwitcher ? <span className="wv-sb__apps">{appSwitcher}</span> : null}
         </div>
